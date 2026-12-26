@@ -1,0 +1,107 @@
+import logging
+import bcrypt
+
+from datetime import datetime
+
+from sqlalchemy.orm import Session
+from sqlalchemy import select, update
+from sqlalchemy.exc import SQLAlchemyError
+
+from db_models import User
+
+# Returns a logger child of the root logger
+logger = logging.getLogger(__name__)
+
+
+def authenticate_user(email: str, password: str, session: Session) -> int:
+    """Authenticates an existing user."""
+    logger.info(f"[SYSTEM-app-auth] Authentication attempt for email: {email}")
+    try:
+        stmt = select(User).where(User.email == email)
+        user = session.execute(stmt).scalars().first()
+        
+        if user:
+            passcheck = bcrypt.checkpw(password.encode('utf-8'), user.password)
+            
+            if passcheck: 
+                logger.info(f"[SYSTEM-app-auth] User authenticated successfully: {email}")
+                return str(user.id)
+            else:
+                logger.warning(f"[SYSTEM-app-auth] Authentication failed for: {email} (Invalid credentials)")
+                return "401"
+            
+        else:
+            logger.warning(f"[SYSTEM-app-auth] Authentication failed for: {email} (Invalid credentials)")
+            return "404"
+        
+    except SQLAlchemyError as e:
+        logger.error(f"[SYSTEM-auth] Database error during authentication: {e}")
+        return "500"
+
+
+def register_user(email: str, password: str, session: Session) -> str:
+    """Registers a new user."""
+    logger.info(f"[SYSTEM-app-auth] Registration attempt for email: {email}")
+    
+    hashed_pw = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+    username = email.split('@')[0]
+    
+    new_user = User(username=username, email=email, password=hashed_pw, created_at=datetime.now(), number_chats=5)
+    
+    try:
+        session.add(new_user)
+        session.commit()
+        logger.info(f"[SYSTEM-app-auth] New user record created: {email}")
+        return str(new_user.id)
+    
+    except SQLAlchemyError as e:
+        logger.error(f"[SYSTEM-app-auth] Database error creating user: {e}")
+        session.rollback()
+        return "500"
+
+
+def get_user_details(id: int, session: Session):
+    """
+    Get the user details to check various criteria as required.
+    """
+    logger.info(f"[SYSTEM-app-db] Gettting user data....")
+    try:
+        query = select(User).where(User.id==id)
+        user = session.execute(query).scalars().first()
+        print(type(user))
+        return user
+    
+    except SQLAlchemyError as e:
+        logger.error(f"[SYSTEM-app-db] Failed to fetch user data!")
+        return None
+        
+  
+def update_email(id: int, email: str, session: Session) -> bool:
+    """
+    Update the eamil for a given id. Return True if update is commited properly.
+    """
+    pass
+    
+
+def update_password(id: int, password: str, session: Session) -> bool:
+    """
+    Update the password for a given id. Return True if update is commited properly.
+    """
+    pass
+    
+
+def update_number_chats(id: int, number_chats: int, session: Session) -> bool:
+    """
+    Update the chat limit for a given id. Return True if update is commited properly.
+    """
+    logger.info(f"[SYSTEM-app-db] Updating chat count.....")
+    try:
+        query = update(User).where(User.id==id).values(number_chats=number_chats)
+        session.execute(query)
+        session.commit()
+        logger.info(f"[SYSTEM-app-db] Update Complete!")
+        return True
+    except SQLAlchemyError as e:
+        session.rollback()
+        logger.error(f"[SYSTEM-app-db] Error updating Chat count! {e}")
+        return False

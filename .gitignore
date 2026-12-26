@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.files/
+.pytest_cache/
+.chainlit/translations/
+/data/*
+!/data/readme.txt
+/vectorDB/
+*.pdf
+*_parsed.md
+*.sqlite3
+*.log

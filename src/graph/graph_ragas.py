@@ -62,7 +62,7 @@ FAITHFULNESS_PROMPT = ChatPromptTemplate.from_messages([
 # We use the smarter critic model to ensure the grading is highly accurate
 llm_critic = ChatGoogleGenerativeAI(
     # model="gemma-4-26b-it",  # The standard naming convention for Gemma instruct models
-    model="gemma4:26b",
+    model="gemma-4-31b-it",
     temperature=0.0,         # Kept at 0.0 for deterministic evaluation
     max_retries=2
 )
@@ -152,6 +152,6 @@ def run_evaluation_suite(dataset: list, graph_app) -> list:
         print(f"  -> Case {index + 1} Done! [Relevance: {relevance_eval.score}, Faithfulness: {faithfulness_eval.score}]\n")
         
         # Optional: Sleep briefly to avoid hitting LLM API rate limits if using a cloud judge
-        time.sleep(2)
+        time.sleep(60)
         
     return results_log
