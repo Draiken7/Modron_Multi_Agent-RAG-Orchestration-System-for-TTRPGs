@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 
-from db_models import User
+from db_models import User, Chats, utc_now
+from utils import make_chat_name
 
 # Returns a logger child of the root logger
 logger = logging.getLogger(__name__)
@@ -89,7 +90,7 @@ def update_password(id: int, password: str, session: Session) -> bool:
     """
     pass
     
-
+    
 def update_number_chats(id: int, number_chats: int, session: Session) -> bool:
     """
     Update the chat limit for a given id. Return True if update is commited properly.
@@ -104,4 +105,27 @@ def update_number_chats(id: int, number_chats: int, session: Session) -> bool:
     except SQLAlchemyError as e:
         session.rollback()
         logger.error(f"[SYSTEM-app-db] Error updating Chat count! {e}")
+        return False
+
+    
+def record_chat(chat_id: str, user_id: int, text: str, session:Session) -> bool:
+    """
+    Crreate a new chat record in the SQL database, or update the update time for a given record.
+    """
+    logger.info(f"[SYSTEM-app-db] Recording chat data.....")
+    try:
+        chat = session.get(Chats, chat_id)
+        if chat is None:
+            session.add(Chats(id=chat_id, user_id=user_id, name=make_chat_name(text)))
+        elif chat.user_id != user_id:
+            logger.warning(f"[SYSTEM-app-db] User ID mismatch for chat record: {chat_id}. Expected {chat.user_id}, got {user_id}.")
+            return False
+        else:
+            chat.updated_at = utc_now()
+        session.commit()
+        logger.info(f"[SYSTEM-app-db] Chat record updated successfully.")
+        return True
+    except SQLAlchemyError as e:
+        session.rollback()
+        logger.error(f"[SYSTEM-app-db] Error recording chat data: {e}")
         return False
