@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 from db_models import Base
 from dotenv import load_dotenv
+from pathlib import Path
 
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,9 @@ class setupConfigurator:
             logger.error(f"[SYSTEM-app] Error loading Google API key at {datetime.now()}: {e}\n")
 
         try:
-            self.db_engine = create_engine(r'sqlite:///D:/Projects/TTRPG Agent/Crude Version/Test_Chainlit/Background/db.sqlite3', echo=True)
+            # For cloud, setup a default db or the database URI
+            self.default_db = f"sqlite:///{Path(__file__).with_name('db.sqlite3').as_posix()}"
+            self.db_engine = create_engine(os.environ.get("DATABASE_URI", self.default_db), echo=True)
             logger.info(f"[SYSTEM-app] Database engine created at {datetime.now()}\n")
         except Exception as e:
             logger.error(f"[SYSTEM-app] Error creating database engine at {datetime.now()}: {e}\n")

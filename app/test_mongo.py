@@ -1,9 +1,17 @@
 import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient
 
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).with_name(".env"))
+
 async def test_connection():
+    # print("Testing MongoDB connection...\n", os.environ.get("MONGODB_URI"))
+    
     # 1. Point the client to your local MongoDB service
-    client = AsyncIOMotorClient("mongodb://localhost:27017")
+    client = AsyncIOMotorClient(os.environ.get("MONGODB_URI"))
     
     try:
         # 2. Send a 'ping' command to the admin database
