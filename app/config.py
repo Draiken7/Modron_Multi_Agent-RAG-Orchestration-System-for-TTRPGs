@@ -28,7 +28,7 @@ class setupConfigurator:
         try:
             # For cloud, setup a default db or the database URI
             self.default_db = f"sqlite:///{Path(__file__).with_name('db.sqlite3').as_posix()}"
-            self.db_engine = create_engine(os.environ.get("DATABASE_URI", self.default_db), echo=True)
+            self.db_engine = create_engine(os.environ.get("DATABASE_URI", self.default_db), echo=True, hide_parameters=True)
             logger.info(f"[SYSTEM-app] Database engine created at {datetime.now()}\n")
         except Exception as e:
             logger.error(f"[SYSTEM-app] Error creating database engine at {datetime.now()}: {e}\n")

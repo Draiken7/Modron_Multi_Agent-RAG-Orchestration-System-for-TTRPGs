@@ -1,4 +1,5 @@
 import logging
+from typing import Union
 import bcrypt
 
 from datetime import datetime
@@ -76,7 +77,35 @@ def get_user_details(id: int, session: Session):
         logger.error(f"[SYSTEM-app-db] Failed to fetch user data!")
         return None
         
-  
+
+def get_user_by_email(email: str, session: Session):
+    """
+    Find a user given their registered email. Return None if not found.
+    """
+    try:
+        return session.execute(select(User).where(User.email==email)).scalars().first()
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-db] Error fetching user by email: {e}")
+        return None
+ 
+
+def get_user_chats(id: int, session: Session, search: str = None) -> list:
+    """
+    Get a user's chats, most recently used first. Can be narrowed by a word in the name.
+    """
+    logger.info(f"[SYSTEM-app-db] Fetching user chats for user {id}....")
+    try:
+        query = select(Chats).where(Chats.user_id==id)
+        if search:
+            query = query.where(Chats.name.icontains(search, autoescape=True))
+        query = query.order_by(Chats.updated_at.desc())
+        chats = session.execute(query).scalars().all()
+        return list(chats)
+    except SQLAlchemyError as e:
+        logger.error(f"[SYSTEM-app-db] Error fetching chats for user {id}: {e}")
+        return []
+
+ 
 def update_email(id: int, email: str, session: Session) -> bool:
     """
     Update the eamil for a given id. Return True if update is commited properly.
@@ -128,4 +157,31 @@ def record_chat(chat_id: str, user_id: int, text: str, session:Session) -> bool:
     except SQLAlchemyError as e:
         session.rollback()
         logger.error(f"[SYSTEM-app-db] Error recording chat data: {e}")
+        return False
+
+
+def get_chat(chat_id: str, session: Session) -> Union[Chats, None]:
+    """
+    Retrieve a chat by it's particular id. Returns None if it doesn't exist.
+    """
+    try:
+        return session.get(Chats, chat_id)
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-db] Error fetching chat {chat_id}: {e}")
+        return None
+
+
+def rename_chat(chat_id: str, new_name: str, session: Session) -> bool:
+    """
+    Rename a chat identified by its id. Returns True if the update is successful.
+    """
+    try:
+        query = update(Chats).where(Chats.id==chat_id).values(name=new_name, updated_at=Chats.updated_at)
+        result = session.execute(query)
+        session.commit()
+        logger.info(f"[SYSTEM-app-db] Chat {chat_id} renamed successfully.")
+        return result.rowcount == 1  # Returns True if one row was updated, False otherwise
+    except SQLAlchemyError as e:
+        session.rollback()
+        logger.error(f"[SYSTEM-app-db] Error renaming chat {chat_id}: {e}")
         return False

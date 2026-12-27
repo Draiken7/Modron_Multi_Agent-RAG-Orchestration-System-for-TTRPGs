@@ -11,31 +11,47 @@ load_dotenv(Path(__file__).with_name(".env"))
 
 logger = logging.getLogger(__name__)
 
-
 client = AsyncMongoClient(os.environ.get("MONGODB_URI"))
 chats = client["modron"]["chats"]
-    # logger.error(f"[SYSTEM-app-mongo] Error connecting to MongoDB at {datetime.now()}: {e}\n")
-    
-# if client is None:
-#     logger.error(f"[SYSTEM-app-mongo] MongoDB client is None. Check your MONGODB_URI in.\n")
-    
 
-async def save_message(chat_id: str, user_id: int, message_id: str, role: str, text: str) -> None:
+
+async def save_message(chat_id: str, user_id: int, message_id: str, role: str, text: str, timestamp: datetime) -> bool:
     """
     Save each message with proper id, role and text to the particular users particular chat.
     """
-    message  = {
-        "id": message_id,
-        "role": role,
-        "text": text,
-        "timestamp": datetime.now(timezone.utc)
-    }
+    try:
+        message  = {
+            "id": message_id,
+            "role": role,
+            "text": text,
+            "timestamp": timestamp
+        }
+        
+        await chats.update_one(
+            {"_id": chat_id, "user_id": user_id},
+            {
+                "$setOnInsert": {"summary": "", "summarized_upto": 0},
+                "$push": {"messages": message}
+            },
+            upsert=True,
+        )
+        logger.info(f"[SYSTEM-app-mongo] Saved message {message_id} for chat {chat_id} and user {user_id}.")
+        return True
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error saving message {message_id} for chat {chat_id} and user {user_id}: {e}")
+        return False
     
-    await chats.update_one(
-        {"_id": chat_id, "user_id": user_id},
-        {
-            "$setOnInsert": {"summary": "", "summarized_upto": 0},
-            "$push": {"messages": message}
-        },
-        upsert=True,
-    )
+    
+async def load_messages(chat_id: str, user_id: int) -> list:
+    """
+    Load messages. Get a chat's messages, oldest first.
+    """
+    try:
+        chat = await chats.find_one({"_id": chat_id, "user_id": user_id})
+        if chat is None:
+            logger.warning(f"[SYSTEM-app-mongo] No messages found for chat {chat_id} and user {user_id}.")
+            return []
+        return sorted(chat['messages'], key=lambda x: x['timestamp'])
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error loading messages for chat {chat_id} and user {user_id}: {e}")
+        return []

@@ -5,8 +5,11 @@ from time import perf_counter as time
 
 from pathlib import Path
 
+from ipykernel import thread
+
 from config import setupConfigurator
 from controllers import login_signup, can_create_chat
+from data_layer import ModronDataLayer
 
 # Logger setup ----------------------------------------------------------------------------------------------------------------------------------------
 # Define and ensure the log file path exists
@@ -22,7 +25,8 @@ logging.basicConfig(
         logging.FileHandler(LOG_FILE, encoding="utf-8"),
         # Optional: Prints logs to the terminal at the same time
         logging.StreamHandler()
-    ]
+    ],
+    force=True,
 )
 
 #-------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -33,6 +37,13 @@ logger = logging.getLogger(__name__)
 configObject = setupConfigurator()
 
 
+@cl.data_layer
+def get_data_layer():
+    """
+    Tells Chainlit how to save and load Modron's users and chats.
+    """
+    return ModronDataLayer(session=configObject.session)
+
 
 @cl.password_auth_callback
 def auth_callback(email: str, password: str):
@@ -41,20 +52,10 @@ def auth_callback(email: str, password: str):
     """
     user = login_signup(email=email, password=password, session=configObject.session)
     if user:
-        return cl.User(identifier=email.split("@")[0],
+        return cl.User(identifier=email,
+                       display_name=email.split("@")[0],
                        metadata={"id": user})
     return None
-
-
-@cl.set_starters
-async def set_starters():
-    return [
-        cl.Starter(
-            label=f"Welcome {cl.User.identifier}!",
-            message="Hello Modron! How are you today?",
-            icon="http://www.w3.org/2000/svg",
-        ),
-    ]
 
 
 @cl.on_chat_start
@@ -92,11 +93,11 @@ async def start_chat():
 
 @cl.on_message
 async def main(message: cl.Message):
-    # Create an empty Chainlit message object to hold our response
-    msg = cl.Message(content="", author="Modron")
+    # # Create an empty Chainlit message object to hold our response
+    # msg = cl.Message(content="", author="Modron")
     
-    # Send a temporary loading state to the UI
-    await msg.send()
+    # # Send a temporary loading state to the UI
+    # await msg.send()
 
     # Call the live Google API asynchronously 
     a = time()
@@ -109,5 +110,18 @@ async def main(message: cl.Message):
     print(f"[SYSTEM-app-genai] API Call Duration: {b - a}")
 
     # Update the Chainlit message with the actual API response
-    msg.content = interaction.output_text
-    await msg.update()
+    # msg.content = interaction.output_text
+    # await msg.update()
+    
+    await cl.Message(
+        content=interaction.output_text,
+        author="Modron"
+    ).send()
+    
+    
+@cl.on_chat_resume
+async def resume_chat(thread):
+    """
+    Runs when the user opens a saved chat. Chainlit shows the old messages itself.
+    """
+    logger.info(f"[SYSTEM-app-chatManagement] Resuming chat {thread['id']} for user {cl.user_session.get('user').identifier}.")

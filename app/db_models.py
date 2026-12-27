@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 def utc_now():
     return datetime.now(timezone.utc)
 
+
 class Base(DeclarativeBase):
     """
     Base class for all ORM models.
@@ -26,7 +27,6 @@ class User(Base):
     created_at = Column(DateTime)
     number_chats = Column(Integer, default=0)
     
-
     
 class Chats(Base):
     """
