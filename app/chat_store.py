@@ -55,3 +55,16 @@ async def load_messages(chat_id: str, user_id: int) -> list:
     except Exception as e:
         logger.error(f"[SYSTEM-app-mongo] Error loading messages for chat {chat_id} and user {user_id}: {e}")
         return []
+    
+
+async def delete_messages(chat_id: str, user_id: int) -> bool:
+    """
+    Delete a chat's document, with all its messages. Return False if MongoDB fails.
+    """
+    try:
+        await chats.delete_one({"_id": chat_id, "user_id": user_id})
+        logger.info(f"[SYSTEM-app-mongo] Deleted messages for chat {chat_id} and user {user_id}.")
+        return True
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error deleting messages for chat {chat_id} and user {user_id}: {e}")
+        return False

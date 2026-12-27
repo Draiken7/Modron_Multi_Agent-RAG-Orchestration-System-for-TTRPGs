@@ -5,7 +5,7 @@ import bcrypt
 from datetime import datetime
 
 from sqlalchemy.orm import Session
-from sqlalchemy import select, update
+from sqlalchemy import select, update, delete, func
 from sqlalchemy.exc import SQLAlchemyError
 
 from db_models import User, Chats, utc_now
@@ -88,7 +88,7 @@ def get_user_by_email(email: str, session: Session):
         logger.error(f"[SYSTEM-app-db] Error fetching user by email: {e}")
         return None
  
-
+#---- To complete later ----------------------------------------------------------------------------
 def get_user_chats(id: int, session: Session, search: str = None) -> list:
     """
     Get a user's chats, most recently used first. Can be narrowed by a word in the name.
@@ -119,7 +119,7 @@ def update_password(id: int, password: str, session: Session) -> bool:
     """
     pass
     
-    
+#---------------------------------------------------------------------------------------------------    
 def update_number_chats(id: int, number_chats: int, session: Session) -> bool:
     """
     Update the chat limit for a given id. Return True if update is commited properly.
@@ -184,4 +184,27 @@ def rename_chat(chat_id: str, new_name: str, session: Session) -> bool:
     except SQLAlchemyError as e:
         session.rollback()
         logger.error(f"[SYSTEM-app-db] Error renaming chat {chat_id}: {e}")
+        return False
+    
+
+def count_user_chats(id: int, session: Session) -> int:
+    """
+    Count the number of chats a user has. Returns the count or -1 if an error occurs.
+    """
+    count = session.execute(select(func.count(Chats.id)).where(Chats.user_id==id))
+    return count.scalar_one()
+    
+
+def delete_chat(chat_id: str, session: Session) -> bool:
+    """
+    Delete a chat by its id. Returns True if the deletion is successful.
+    """
+    try:
+        result = session.execute(delete(Chats).where(Chats.id==chat_id))
+        session.commit()
+        logger.info(f"[SYSTEM-app-db] Chat {chat_id} deleted successfully.")
+        return result.rowcount == 1  # Returns True if one row was deleted, False otherwise
+    except SQLAlchemyError as e:
+        session.rollback()
+        logger.error(f"[SYSTEM-app-db] Error deleting chat {chat_id}: {e}")
         return False

@@ -7,8 +7,9 @@ from chainlit.data.utils import queue_until_user_message
 from chainlit.types import PageInfo, PaginatedResponse
 from chainlit.user import PersistedUser
 
-from chat_store import client, save_message, load_messages
-from crud import get_user_by_email, record_chat, get_user_chats, get_chat, rename_chat, get_user_details
+from chat_store import client, save_message, load_messages, delete_messages
+from crud import get_user_by_email, record_chat, get_user_chats, get_chat, rename_chat, get_user_details, delete_chat
+from controllers import can_use_chat
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,9 @@ class ModronDataLayer(BaseDataLayer):
         try: 
             chat_id = step_dict["threadId"]
             user_id = int(context.session.user.id)
+            if not can_use_chat(user_id, chat_id, self.session):
+                logger.warning(f"[SYSTEM-app-data] User {user_id} cannot use chat {chat_id} because the limit has been exhausted. Message not saved.")
+                return
             text = step_dict["output"]
             # Chainlit sends the time as text ending in "Z", which means UTC.
             timestamp = datetime.fromisoformat(step_dict["createdAt"].replace("Z", "+00:00"))
@@ -122,7 +126,7 @@ class ModronDataLayer(BaseDataLayer):
                 "id": chat.id,
                 "name": chat.name,
                 "createdAt": chat.updated_at.replace(tzinfo=timezone.utc).isoformat(),
-                "userID": str(chat.user_id),
+                "userId": str(chat.user_id),
                 "userIdentifier": owner_email,
                 "tags": [],
                 "metadata": {},
@@ -148,11 +152,20 @@ class ModronDataLayer(BaseDataLayer):
         # Chainlit also calls this for a chat's first message, with a user_id. Already handled the first naming.
         if name and user_id is None:
             return rename_chat(thread_id, name.strip()[:100], self.session)
+
+
+    async def delete_thread(self, thread_id):
+        """Delete a chat from Mongo, then from SQL."""
+        chat = get_chat(thread_id, self.session)
+        if chat is None:
+            logger.warning(f"[SYSTEM-app-data] Attempted to delete non-existent chat {thread_id}.")
+            return
+        if await delete_messages(chat_id=thread_id, user_id=chat.user_id):
+            logger.info(f"[SYSTEM-app-data] Deleted messages for chat {thread_id}.")
+            delete_chat(thread_id, self.session)
+
         
     # --- To be written next -----------------------------------------------
-    async def delete_thread(self, thread_id):
-        """Will delete a chat from SQL and Mongo."""
-
 
     # --- Not used by Modron, but Chainlit requires them -------------------
     async def delete_step(self, step_id):

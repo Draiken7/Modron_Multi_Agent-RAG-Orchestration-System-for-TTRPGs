@@ -4,10 +4,12 @@ import chainlit as cl
 
 from typing import Union
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 
-from crud import authenticate_user, register_user, get_user_details, update_number_chats
+from crud import authenticate_user, register_user, get_user_details, update_number_chats, count_user_chats, get_chat
 
 
+MAX_CHATS = 5
 
 
 logger = logging.getLogger(__name__)
@@ -43,27 +45,36 @@ def login_signup(email: str, password: str, session: Session) -> Union[None, str
         return auth_result
     
     
-def can_create_chat(id: int, session: Session) -> bool:
+def can_use_chat(id: int, chat_id: str, session: Session) -> bool:
     """
-    Check if the user can create a new chat, maximum allowed chats per user is 5.
+    A saved chat can always be continued. A new one needs a free place.
     """
-    user = get_user_details(id, session)
-    if user:
-        if user.number_chats > 0:
-            logger.info(f"[SYSTEM-app-chatManagement] User can create new chat.")
-            update_status = update_number_chats(id=user.id, number_chats=user.number_chats-1, session=session)
+    # user = get_user_details(id, session)
+    # if user:
+    #     if user.number_chats > 0:
+    #         logger.info(f"[SYSTEM-app-chatManagement] User can create new chat.")
+    #         update_status = update_number_chats(id=user.id, number_chats=user.number_chats-1, session=session)
             
-            if update_status:
-                logger.info(f"[SYSTEM-app-db] User Chat Limit Updated! New Count: {user.number_chats-1}")
-                return True
-            else:
-                logger.error(f"[SYSTEM-app-db] Failed to update Chat limit.")
-                return False
+    #         if update_status:
+    #             logger.info(f"[SYSTEM-app-db] User Chat Limit Updated! New Count: {user.number_chats-1}")
+    #             return True
+    #         else:
+    #             logger.error(f"[SYSTEM-app-db] Failed to update Chat limit.")
+    #             return False
         
-        else:
-            logger.info(f"[SYSTEM-app-db] User chat limit already reached!")
-            return False
+    #     else:
+    #         logger.info(f"[SYSTEM-app-db] User chat limit already reached!")
+    #         return False
         
-    else:
-        logger.error(f"[SYSTEM-app-db] Unable to parse user data!")
+    # else:
+    #     logger.error(f"[SYSTEM-app-db] Unable to parse user data!")
+    #     return False
+    
+    try:
+        chat = get_chat(chat_id, session)
+        if chat is not None:
+            return chat.user_id == id
+        return count_user_chats(id, session) < MAX_CHATS
+    except SQLAlchemyError as e:
+        logger.error(f"[SYSTEM-app-chatManagement] Could not check the chat limit for user {id}: {e}")
         return False

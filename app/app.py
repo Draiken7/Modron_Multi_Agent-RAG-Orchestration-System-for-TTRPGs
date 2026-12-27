@@ -5,10 +5,9 @@ from time import perf_counter as time
 
 from pathlib import Path
 
-from ipykernel import thread
 
 from config import setupConfigurator
-from controllers import login_signup, can_create_chat
+from controllers import login_signup, can_use_chat, MAX_CHATS
 from data_layer import ModronDataLayer
 
 # Logger setup ----------------------------------------------------------------------------------------------------------------------------------------
@@ -37,6 +36,24 @@ logger = logging.getLogger(__name__)
 configObject = setupConfigurator()
 
 
+def chat_allowed() -> bool:
+    """
+    Check whether the current user may use the current chat.
+    """
+    id = int(cl.user_session.get("user").metadata["id"])
+    return can_use_chat(id=id, chat_id=cl.context.session.thread_id, session=configObject.session)
+
+
+async def send_limit_warning():
+    """
+    Warn the user that they have exhausted their chat limit.
+    """
+    await cl.Message(
+        content=f"**Quota reached:** you already have {MAX_CHATS} saved chats. Delete one from the sidebar, then start a new chat.",
+        author="System",
+    ).send()
+    
+
 @cl.data_layer
 def get_data_layer():
     """
@@ -63,32 +80,24 @@ async def start_chat():
     """
     Welcome Message after login to a new chat screen.
     """
-    user = cl.user_session.get("user")
-    if can_create_chat(id = int(user.metadata.get("id")), session = configObject.session):
-        welcome_text = (
-            "Greetings, adventurer!\n\n"
-            "All variables are within acceptable parameters, and the grand cosmic order remains undisturbed (for the moment).\n"
-            "How may I assist you today? Does your inquiry require sorting, calculation, or adherence to strict protocol?\n"
-        )
+    if not chat_allowed():
+        await send_limit_warning()
+        logger.warning(f"[SYSTEM-app-chatManagement] User {cl.user_session.get('user').identifier} attempted to start a new chat but has reached the limit of {MAX_CHATS}.")
+        return
+    
+
+    welcome_text = (
+        "Greetings, adventurer!\n\n"
+        "All variables are within acceptable parameters, and the grand cosmic order remains undisturbed (for the moment).\n"
+        "How may I assist you today? Does your inquiry require sorting, calculation, or adherence to strict protocol?\n"
+    )
         
-        # Send the initial message using the 'modron' author 
-        # to guarantee your custom SVG avatar appears.
-        await cl.Message(
-            content=welcome_text,
-            author="modron" 
-        ).send()
-        
-    else:
-        # Create a button for them to manage their chats
-        actions = [
-            cl.Action(name="manage_chats", icon="message-circle-x", payload={"value": "delete the chat"}, label="Delete Chat", tooltip="Delete the Selected chat")
-        ]
-        
-        await cl.Message(
-            content=" WARNING! **Quota Reached:** You have hit your limit of 5 concurrent active campaigns!. You must delete an older chat session before starting a new one.",
-            author="System",
-            actions=actions
-        ).send()
+    # Send the initial message using the 'modron' author 
+    # to guarantee your custom SVG avatar appears.
+    await cl.Message(
+        content=welcome_text,
+        author="modron" 
+    ).send()
 
 
 @cl.on_message
@@ -100,6 +109,11 @@ async def main(message: cl.Message):
     # await msg.send()
 
     # Call the live Google API asynchronously 
+    if not chat_allowed():
+        await send_limit_warning()
+        logger.warning(f"[SYSTEM-app-chatManagement] User {cl.user_session.get('user').identifier} attempted to send a message but has reached the limit of {MAX_CHATS}.")
+        return
+    
     a = time()
     interaction = configObject.genai_client.interactions.create(
         model="gemini-3.5-flash-lite",
