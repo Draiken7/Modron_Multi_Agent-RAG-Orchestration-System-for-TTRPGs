@@ -13,6 +13,9 @@ from docling.datamodel.base_models import InputFormat, DocumentStream
 from docling.datamodel.pipeline_options import PdfPipelineOptions, AcceleratorOptions
 
 from src.env import PersistentVars
+from src.modron_logger import get_data_logger
+
+logger = get_data_logger(__name__)
 
 
 class BatchDoclingParser:
@@ -25,7 +28,7 @@ class BatchDoclingParser:
         # Suppress PyTorch/OpenMP thread collisions on Windows
         os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
         
-        print("Initializing Docling models...")
+        logger.info("Initializing Docling models...")
         # self.converter = DocumentConverter()
         
         
@@ -54,14 +57,14 @@ class BatchDoclingParser:
         part_path = temp_dir / f"part_{part_number}.md"
         with open(part_path, "w", encoding="utf-8") as f:
             f.write("\n\n".join(buffer))
-        print(f"--> Flushed {len(buffer)} Markdown chunks to {part_path.name}")
+        logger.info(f"--> Flushed {len(buffer)} Markdown chunks to {part_path.name}")
         buffer.clear()
         
     def _chunk_parser(self, pdf_path: Path, temp_dir: Path, part_counter: int=1):
         """Parses chunks of single file into temp files"""
         reader = PdfReader(pdf_path)
         total_pages = len(reader.pages)
-        print(f"Starting Batch parsing of {pdf_path.name} with {total_pages} pages!")
+        logger.info(f"Starting Batch parsing of {pdf_path.name} with {total_pages} pages!")
         
 
         hold_buffer = []
@@ -94,7 +97,7 @@ class BatchDoclingParser:
             
             
             # Actual Processing
-            print(f"Processing pages {start_idx +1} to {end_idx}..........")
+            logger.info(f"Processing pages {start_idx +1} to {end_idx}..........")
             start_time = time.time()
             
             try:
@@ -106,13 +109,13 @@ class BatchDoclingParser:
                 gc.collect()
                 
             except Exception as e:
-                print(f"Failed to process {chunk_name}: {e}")
+                logger.error(f"Failed to process {chunk_name}: {e}")
                 
             finally:
                 pdf_buffer.close()
                 # temp_chunk_path.unlink()
                 
-            print(f"Processing of chunk completed in {time.time() - start_time:.3f}s")
+            logger.info(f"Processing of chunk completed in {time.time() - start_time:.3f}s")
             
             if len(hold_buffer) >= self.hold_size:
                 self._flush_buffer(hold_buffer, temp_dir, part_counter)
@@ -141,7 +144,7 @@ class BatchDoclingParser:
             part_counter = self._chunk_parser(pdf_path=pdf_path, temp_dir=temp_dir)
             
         # --- PHASE 2: COLLATION ---
-        print("\nCollating intermediate parts into the final Markdown file...")
+        logger.info("\nCollating intermediate parts into the final Markdown file...")
         final_save_path = output_dir / f"{pdf_path[0].stem}_parsed.md"
         
         with open(final_save_path, "w", encoding="utf-8") as final_file:
@@ -159,7 +162,7 @@ class BatchDoclingParser:
         # Remove empty temp directory
         temp_dir.rmdir()
         
-        print(f"Success! Unified Markdown saved to {final_save_path}")
+        logger.info(f"Success! Unified Markdown saved to {final_save_path}")
         return final_save_path
         
         # # Stitch all Markdown chunks together separated by newlines

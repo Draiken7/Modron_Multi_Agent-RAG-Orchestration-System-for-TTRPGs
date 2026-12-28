@@ -4,6 +4,9 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 import json
 import time
+from src.modron_logger import get_graph_logger
+
+logger = get_graph_logger(__name__, show_in_terminal=True)
 # Assuming 'app' is your compiled LangGraph workflow from earlier
 # Assuming 'golden_dataset' is the list of dictionaries from the previous step
 
@@ -78,10 +81,10 @@ faithfulness_chain = FAITHFULNESS_PROMPT | judge_llm
 def run_evaluation_suite(dataset: list, graph_app) -> list:
     results_log = []
     
-    print(f"Starting Evaluation Suite for {len(dataset)} cases...\n")
+    logger.info(f"Starting Evaluation Suite for {len(dataset)} cases...\n")
     
     for index, test_case in enumerate(dataset):
-        print(f"--- Running Test Case {index + 1}: {test_case['query_type']} ---")
+        logger.info(f"--- Running Test Case {index + 1}: {test_case['query_type']} ---")
         
         # 1. Setup a fresh initial state for the graph
         # It is critical to reset all keys so previous test states do not leak
@@ -102,7 +105,7 @@ def run_evaluation_suite(dataset: list, graph_app) -> list:
         }
         
         # 2. Execute the LangGraph pipeline
-        print("  -> Executing LangGraph Pipeline...")
+        logger.info("  -> Executing LangGraph Pipeline...")
         final_state = None
         
         # stream_mode="values" yields the full state dictionary at each step.
@@ -115,7 +118,7 @@ def run_evaluation_suite(dataset: list, graph_app) -> list:
         actual_answer = final_state.get("draft_response", "")
         
         # 3. Grade Context Relevance (Did we retrieve the right rules?)
-        print("  -> Grading Context Relevance...")
+        logger.info("  -> Grading Context Relevance...")
         try:
             relevance_eval = context_relevance_chain.invoke({
                 "question": test_case["question"],
@@ -126,7 +129,7 @@ def run_evaluation_suite(dataset: list, graph_app) -> list:
             relevance_eval = EvaluationScore(score=0, reasoning=f"Judge Failed: {e}")
 
         # 4. Grade Faithfulness (Did the GM hallucinate?)
-        print("  -> Grading Faithfulness...")
+        logger.info("  -> Grading Faithfulness...")
         try:
             faithfulness_eval = faithfulness_chain.invoke({
                 "retrieved_context": actual_context,
@@ -149,7 +152,7 @@ def run_evaluation_suite(dataset: list, graph_app) -> list:
         }
         
         results_log.append(result_record)
-        print(f"  -> Case {index + 1} Done! [Relevance: {relevance_eval.score}, Faithfulness: {faithfulness_eval.score}]\n")
+        logger.info(f"  -> Case {index + 1} Done! [Relevance: {relevance_eval.score}, Faithfulness: {faithfulness_eval.score}]\n")
         
         # Optional: Sleep briefly to avoid hitting LLM API rate limits if using a cloud judge
         time.sleep(60)

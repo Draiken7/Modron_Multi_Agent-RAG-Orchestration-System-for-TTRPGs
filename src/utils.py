@@ -8,6 +8,9 @@ import langchain_core
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
 from src.env import PersistentVars
+from src.modron_logger import get_data_logger
+
+logger = get_data_logger(__name__)
 
 def find_scattered_keywords(keyword: str, text_list: list[str]) -> list[str]:
     """
@@ -59,12 +62,12 @@ def get_game_files() -> List[Path]:
         ]
         all_files.extend(pdf_files)
         
-    print(f"Found {len(all_files)} game files!")
-    print("The Files are:")
+    logger.info(f"Found {len(all_files)} game files!")
+    logger.info("The Files are:")
 
     # 4. Removed the extra "\n" since print() adds one automatically
     for file_path in all_files:
-        print(file_path)
+        logger.info(file_path)
         
     return all_files
 
@@ -127,7 +130,7 @@ def get_semantic_chunks(master_md_path: Path) -> List[langchain_core.documents.b
     """
     Returns a list of semantic chunks from the master markdown file.
     """
-    print("Loading master Markdown file...")
+    logger.info("Loading master Markdown file...")
     with open(master_md_path, "r", encoding="utf-8") as f:
         markdown_document = f.read()
 
@@ -140,31 +143,31 @@ def get_semantic_chunks(master_md_path: Path) -> List[langchain_core.documents.b
     ]
 
     # 2. Perform the Semantic Split
-    print("Splitting text by Markdown headers...")
+    logger.info("Splitting text by Markdown headers...")
     markdown_splitter = MarkdownHeaderTextSplitter(
         headers_to_split_on=headers_to_split_on,
         strip_headers=False # Keep the headers in the text so the LLM can read them
     )
     semantic_chunks = markdown_splitter.split_text(markdown_document)
-    print(f"Generated {len(semantic_chunks)} semantic chunks.")
+    logger.info(f"Generated {len(semantic_chunks)} semantic chunks.")
 
     # 3. The Safety Net (Recursive Character Splitter)
     # Some TTRPG sections (like a massive spell list) might still be too long for an embedding model.
     # This secondary splitter ensures no single chunk exceeds your token limits, while preserving the metadata.
-    print("Applying strict length constraints...")
+    logger.info("Applying strict length constraints...")
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=1200,   # Maximum characters per chunk
         chunk_overlap=200  # Overlap to maintain context between split paragraphs
     )
 
     final_chunks = text_splitter.split_documents(semantic_chunks)
-    print(f"Final RAG-ready chunk count: {len(final_chunks)}")
+    logger.info(f"Final RAG-ready chunk count: {len(final_chunks)}")
 
     # --- Inspect the results ---
-    print("\n--- SAMPLE CHUNK ---")
+    logger.info("\n--- SAMPLE CHUNK ---")
     sample = final_chunks[10] # Grab an arbitrary chunk to inspect
-    print(f"Metadata: {sample.metadata}")
-    print(f"Content:\n{sample.page_content[:200]}...")
+    logger.info(f"Metadata: {sample.metadata}")
+    logger.info(f"Content:\n{sample.page_content[:200]}...")
     return final_chunks
 
 

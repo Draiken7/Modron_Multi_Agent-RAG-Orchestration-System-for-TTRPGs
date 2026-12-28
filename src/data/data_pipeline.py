@@ -11,6 +11,9 @@ from src.data.manifest_manager import ManifestManager
 from src.utils import get_game_files, get_semantic_chunks
 from src.data.batch_parser import BatchDoclingParser
 from src.data.database_ingestion import IngestionDB
+from src.modron_logger import get_data_logger
+
+logger = get_data_logger(__name__)
               
                 
 class DataPipelineManager:
@@ -47,7 +50,7 @@ class DataPipelineManager:
                 if not self.manifest.is_processed(file_identifier):
                     unprocessed_paths.append(path)
                 else:
-                    print(f"[SKIP] {file_identifier} already processed.")
+                    logger.info(f"[SKIP] {file_identifier} already processed.")
             
             if unprocessed_paths:
                 unprocessed_games[game_name] = unprocessed_paths
@@ -60,11 +63,11 @@ class DataPipelineManager:
         pending_data = self.discover_unprocessed_files()
         
         if not pending_data:
-            print("Pipeline complete: No new files to process.")
+            logger.info("Pipeline complete: No new files to process.")
             return
 
         for game_name, file_paths in pending_data.items():
-            print(f"\n--- Processing {len(file_paths)} new file(s) for system: {game_name} ---")
+            logger.info(f"\n--- Processing {len(file_paths)} new file(s) for system: {game_name} ---")
             
             try:
                 # 1. Batch Parse to Markdown
@@ -82,7 +85,7 @@ class DataPipelineManager:
                     file_identifier = f"{game_name}/{Path(path).name}"
                     self.manifest.mark_as_processed(file_identifier)
                     
-                print(f"[SUCCESS] Finished ingesting {game_name}.")
+                logger.info(f"[SUCCESS] Finished ingesting {game_name}.")
                 
             except Exception as e:
-                print(f"[ERROR] Failed during ingestion for {game_name}: {e}")
+                logger.error(f"[ERROR] Failed during ingestion for {game_name}: {e}")

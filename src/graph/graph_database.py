@@ -7,6 +7,9 @@ from langchain_classic.retrievers import EnsembleRetriever
 
 
 from src.env import PersistentVars
+from src.modron_logger import get_graph_logger
+
+logger = get_graph_logger(__name__)
 
 # Strategy Enum to control search engine execution
 class RetrievalStrategy(Enum):
@@ -20,10 +23,7 @@ class DatabaseOP:
     Loaded ONCE as a global application resource.
     """
     def __init__(self):
-        # Opening custom log File to write to
-        log_file = open(PersistentVars.LOG_FILE, "a", encoding="utf-8")
-        
-        print("[SYSTEM] Booting Database Operator & Loading Embeddings into GPU...", file=log_file)
+        logger.info("[SYSTEM] Booting Database Operator & Loading Embeddings into GPU...")
         
         self.db_path = PersistentVars.DB_PATH
         self.collection = PersistentVars.COLLECTION
@@ -46,34 +46,32 @@ class DatabaseOP:
         # Format: {"dnd5e": BM25Retriever_Instance, "pathfinder": BM25Retriever_Instance}
         self._bm25_cache = {}       
         
-        print("[SYSTEM] Database Operator Ready.", file=log_file)
+        logger.info("[SYSTEM] Database Operator Ready.")
         
-        log_file.close()
         
     def _get_or_create_bm25(self, system: str, k: int) -> BM25Retriever:
         """
         Private helper method: Lazy-loads and caches BM25 indexes in RAM.
         Prevents rebuilding the index from Chroma on every single user query.
         """
-        with open(PersistentVars.LOG_FILE, 'a', encoding="utf-8") as log_file:
-            if system not in self._bm25_cache:
-                print(f"  └─► [BM25 CACHE MISS] Building in-memory BM25 index for system: '{system}'...", file=log_file)
-                
-                # Fetch raw text documents for this system ONCE
-                system_docs_data = self.vector_db.get(
-                    where={PersistentVars.METADATA["systems"]: system}
-                )
-                
-                # Reconstruct LangChain Document objects
-                system_documents = [
-                    Document(page_content=text, metadata=meta)
-                    for text, meta in zip(system_docs_data["documents"], system_docs_data["metadatas"])
-                ]
-                
-                # Create and store the BM25 index in our cache dictionary
-                bm25_retriever = BM25Retriever.from_documents(system_documents)
-                self._bm25_cache[system] = bm25_retriever
-                
+        if system not in self._bm25_cache:
+            logger.info(f"  └─► [BM25 CACHE MISS] Building in-memory BM25 index for system: '{system}'...")
+            
+            # Fetch raw text documents for this system ONCE
+            system_docs_data = self.vector_db.get(
+                where={PersistentVars.METADATA["systems"]: system}
+            )
+            
+            # Reconstruct LangChain Document objects
+            system_documents = [
+                Document(page_content=text, metadata=meta)
+                for text, meta in zip(system_docs_data["documents"], system_docs_data["metadatas"])
+            ]
+            
+            # Create and store the BM25 index in our cache dictionary
+            bm25_retriever = BM25Retriever.from_documents(system_documents)
+            self._bm25_cache[system] = bm25_retriever
+            
         # Retrieve cached instance and dynamically update top_k
         retriever = self._bm25_cache[system]
         retriever.k = k

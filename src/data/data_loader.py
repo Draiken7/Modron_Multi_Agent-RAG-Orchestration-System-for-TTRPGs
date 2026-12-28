@@ -7,6 +7,9 @@ import requests
 from src.data.config_models import IngestionConfig
 from src.utils import find_scattered_keywords
 from src.env import PersistentVars
+from src.modron_logger import get_data_logger
+
+logger = get_data_logger(__name__)
 
 
 class NotImplementedError(Exception):
@@ -137,7 +140,7 @@ class Ingestion:
         if matched and not complete_match:
             # 5. Fix string formatting for the print statement
             matched_names = "\n - ".join(matched)
-            print(f"Game name must be unique for a new game or match existing ones!\nCurrent name is similar to:\n - {matched_names}")
+            logger.info(f"Game name must be unique for a new game or match existing ones!\nCurrent name is similar to:\n - {matched_names}")
             
             ans = input("\nDo you wish to continue with the given game name nonetheless? [y/n] ")
             

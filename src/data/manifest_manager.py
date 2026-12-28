@@ -1,5 +1,8 @@
 import json
 import os
+from src.modron_logger import get_data_logger
+
+logger = get_data_logger(__name__)
 
 
 class ManifestManager:
@@ -13,7 +16,7 @@ class ManifestManager:
                 with open(self.manifest_path, 'r', encoding='utf-8') as f:
                     return set(json.load(f))
             except json.JSONDecodeError:
-                print(f"Warning: {self.manifest_path} is corrupted. Starting fresh.")
+                logger.warning(f"Warning: {self.manifest_path} is corrupted. Starting fresh.")
                 return set()
         return set()
 

@@ -12,3 +12,5 @@ __pycache__/
 *_parsed.md
 *.sqlite3
 *.log
+/graph_log.txt
+/data_log.txt
