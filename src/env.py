@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 from dataclasses import dataclass
 
@@ -10,7 +9,7 @@ class PersistentVars:
     EMBBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
     
     
-    ROOT_DIR = Path(os.getcwd()).parents[0]
+    ROOT_DIR = Path(__file__).resolve().parents[1]
     
     DATA_FOLDER = ROOT_DIR / "data"
     

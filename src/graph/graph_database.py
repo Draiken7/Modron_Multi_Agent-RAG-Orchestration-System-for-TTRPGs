@@ -1,3 +1,4 @@
+import torch
 from enum import Enum
 from langchain_core.documents import Document
 from langchain_chroma import Chroma
@@ -31,7 +32,7 @@ class DatabaseOP:
         # Initialize GPU Embedding Model ONCE
         self.embedding_model = HuggingFaceEmbeddings(
             model_name=PersistentVars.EMBBEDDING_MODEL,
-            model_kwargs={'device': 'cuda'},
+            model_kwargs={'device': 'cuda' if torch.cuda.is_available() else 'cpu'},
             encode_kwargs={'normalize_embeddings': True}
         )
         
