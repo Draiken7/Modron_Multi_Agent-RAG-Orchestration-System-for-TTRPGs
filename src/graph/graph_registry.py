@@ -66,6 +66,7 @@ class PromptRegistry:
             ])
         except Exception as e:
             logger.error(f"        ----[ERROR] Prompt Registery error: {e}")
+            raise
  
         
 class ChainRegistry:
@@ -86,6 +87,7 @@ class ChainRegistry:
             self.hyde_chain = promptRegistry.hyde_prompt | modelDispenser.hyde.with_structured_output(schema.HyDEOutput)
         except Exception as e:
             logger.error(f"        ----[ERROR] Chain Registery error: {e}")
+            raise
                
        
 class WorkerRegistry:
@@ -109,6 +111,7 @@ class WorkerRegistry:
             self.hyde_worker = nodes.HyDENode(chain=chain.hyde_chain, active_systems=schema.ACTIVE_SYSTEMS)
         except Exception as e:
             logger.error(f"        ----[ERROR] Worker Registery error: {e}")
+            raise
  
        
 class PipelineRegistry:
@@ -124,3 +127,4 @@ class PipelineRegistry:
             logger.info("[SYSTEM] Pipeline Ready.")
         except Exception as e:
             logger.error(f"  --[SYSTEM ERROR] Pipeline initialization Failed: {e}")
+            raise

@@ -15,21 +15,32 @@ PROVIDER_MODELS = {
 }
 
 
+def get_model_config(provider: str, api_key: str) -> dict:
+    """
+    Config to get each user's own procider and key for each quesiton.
+    """
+    if provider not in PROVIDER_MODELS:
+        raise ValueError(f"Unsupported Provider: {provider}")
+    
+    choices = {}
+    for role, model_name in PROVIDER_MODELS[provider].items():
+        choices[f"{role}_model"] = model_name
+        choices[f"{role}_model_provider"] = provider
+        choices[f"{role}_api_key"] = api_key
+        
+    return {"configurable": choices}
+    
+
 class ModelManager:
     """
-    Creates the AI Model Objects that Modron uses for various tasks, for any supported provider.
+    Creates the AI Model Objects that Modron uses for various tasks, for any supported provider. Each one can be changed per question.
     """
     
-    def __init__(self, provider: str = DEFAULT_PROVIDER, api_key: str = None):
-        if provider not in PROVIDER_MODELS:
-            raise ValueError(f"Unsupported provider: {provider}")
-        
+    def __init__(self):
         logger.info("[SYSTEM] Summoning Models...")
         try:
-            names = PROVIDER_MODELS[provider]
-            self.fast = self._create_model(provider, names["fast"], api_key)
-            self.strong = self._create_model(provider, names["strong"], api_key)
-            logger.info(f"  [SYSTEM] ModelManager initialized for provider {provider} with fast model '{names['fast']}' and strong model '{names['strong']}'")
+            self.fast = self._create_model("fast")
+            self.strong = self._create_model("strong")
         except Exception as e:
             logger.error(f"  --[SYSTEM ERROR] Model Initialization failed: {e}")
             raise
@@ -49,11 +60,21 @@ class ModelManager:
 
         logger.info("  [SYSTEM] Models Ready.")
 
-    def _create_model(self, provider: str, model_name: str, api_key: str = None):
+    def _create_model(self, role: str):
         """
-        Create one model. Without a key, the provider's key from .env is used.
+        Create the default model for a role ("fast" or "strong"), using the key from .env.
         """
-        options = {"temperature": 0.0, "max_retries": 2}
-        if api_key:
-            options["api_key"] = api_key
-        return init_chat_model(model_name, model_provider=provider, **options)
+        model_name = PROVIDER_MODELS[DEFAULT_PROVIDER][role]
+        options = {"model_provider": DEFAULT_PROVIDER, "temperature": 0.0, "max_retries": 2}
+        
+        # The replaceable model below is only built when it is first used.
+        # Building a plain one now makes a missing key fail at startup instead.
+        init_chat_model(model_name, **options)
+        
+        
+        return init_chat_model(
+            model_name,
+            configurable_fields=("model", "model_provider", "api_key"),
+            config_prefix=role,
+            **options,
+        )
