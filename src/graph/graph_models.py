@@ -65,7 +65,7 @@ class ModelManager:
         Create the default model for a role ("fast" or "strong"), using the key from .env.
         """
         model_name = PROVIDER_MODELS[DEFAULT_PROVIDER][role]
-        options = {"model_provider": DEFAULT_PROVIDER, "temperature": 0.0, "max_retries": 2}
+        options = {"model_provider": DEFAULT_PROVIDER, "timeout": 30, "max_retries": 2}
         
         # The replaceable model below is only built when it is first used.
         # Building a plain one now makes a missing key fail at startup instead.
