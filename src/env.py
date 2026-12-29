@@ -117,6 +117,8 @@ class GraphAgentPrompts:
         "{chat_summary}\n\n"
         "RECENT CHAT HISTORY:\n"
         "{recent_history}\n\n"
+        "FIRST, CHECK THE MESSAGE:\n"
+        "If the message is a greeting, thanks or small talk and not a question about rules, ignore the excerpts and the rules below. Reply warmly in 1-2 sentences, say which games you can help with, and invite a rules question. Do not describe any mechanics.\n\n"
         "TASK & STRICT RULES:\n"
         "1. Summarize in 1-2 concise sentences how this mechanic operates based ONLY on the 'Retrieved Rule Excerpts'.\n"
         "2. Explicitly attribute mechanics to their respective systems (e.g., 'In D&D 5e... whereas in Pathfinder...').\n"
