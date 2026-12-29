@@ -9,6 +9,7 @@ from pathlib import Path
 from config import setupConfigurator
 from controllers import login_signup, can_use_chat, MAX_CHATS
 from data_layer import ModronDataLayer
+from engine import ask
 
 # Logger setup ----------------------------------------------------------------------------------------------------------------------------------------
 # Define and ensure the log file path exists
@@ -27,6 +28,7 @@ logging.basicConfig(
     ],
     force=True,
 )
+logging.getLogger("watchfiles").setLevel(logging.WARNING)
 
 #-------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -114,23 +116,48 @@ async def main(message: cl.Message):
         logger.warning(f"[SYSTEM-app-chatManagement] User {cl.user_session.get('user').identifier} attempted to send a message but has reached the limit of {MAX_CHATS}.")
         return
     
-    a = time()
-    interaction = configObject.genai_client.interactions.create(
-        model="gemini-3.5-flash-lite",
-        input=message.content
-    )
-    b = time()
-    logger.info(f"[SYSTEM-app-genai] API Call Duration: {b - a}")
-    print(f"[SYSTEM-app-genai] API Call Duration: {b - a}")
+    # a = time()
+    # interaction = configObject.genai_client.interactions.create(
+    #     model="gemini-3.5-flash-lite",
+    #     input=message.content
+    # )
+    # b = time()
+    # logger.info(f"[SYSTEM-app-genai] API Call Duration: {b - a}")
+    # print(f"[SYSTEM-app-genai] API Call Duration: {b - a}")
+    
+    status = cl.Message(content="Thinking...", author="Modron", type="system_message")
+    await status.send()
+    
+    async def show_status(text: str):
+        status.content = text
+        await status.update()
+
+    
+    start = time()
+    try:
+        result = await ask(message.content, show_status)
+    finally:
+        await status.remove()
+    logger.info(f"[SYSTEM-app-engine] Answer took {time() - start:.1f} seconds.")
+    
+    if result is None:
+        answer = "A gear has slipped in the great machine, and I could not finish your answer. Please ask me again in a moment."
+    else:
+        answer = result["draft_response"]
+    
+    await cl.Message(
+        content=answer,
+        author="Modron",
+    ).send()
 
     # Update the Chainlit message with the actual API response
     # msg.content = interaction.output_text
     # await msg.update()
     
-    await cl.Message(
-        content=interaction.output_text,
-        author="Modron"
-    ).send()
+    # await cl.Message(
+    #     content=interaction.output_text,
+    #     author="Modron"
+    # ).send()
     
     
 @cl.on_chat_resume

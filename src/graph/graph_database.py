@@ -48,8 +48,7 @@ class DatabaseOP:
         self._bm25_cache = {}       
         
         logger.info("[SYSTEM] Database Operator Ready.")
-        
-        
+                
     def _get_or_create_bm25(self, system: str, k: int) -> BM25Retriever:
         """
         Private helper method: Lazy-loads and caches BM25 indexes in RAM.
@@ -129,21 +128,25 @@ class DatabaseOP:
 
         return all_retrieved_docs
     
-    def get_unfiltered_top_k(self, query: str, active_systems: list[str]) -> list[Document]:
-        """Fetches top 1 matching chunk from EVERY active system for Path B Disambiguation."""
+    # def get_unfiltered_top_k(self, query: str, active_systems: list[str]) -> list[Document]:
+    #     """Fetches top 1 matching chunk from EVERY active system for Path B Disambiguation."""
         
-        disambiguation_docs = []
-        for system_key in active_systems:
-            retriever = self.vector_db.as_retriever(
-                search_kwargs={
-                    "k": 1, 
-                    "filter": {PersistentVars.METADATA["systems"]: system_key}
-                }
-            )
-            system_docs = retriever.invoke(query) # Broad pull across system
-            if system_docs:
-                disambiguation_docs.extend(system_docs)
-        return disambiguation_docs
+    #     disambiguation_docs = []
+    #     for system_key in active_systems:
+    #         retriever = self.vector_db.as_retriever(
+    #             search_kwargs={
+    #                 "k": 1, 
+    #                 "filter": {PersistentVars.METADATA["systems"]: system_key}
+    #             }
+    #         )
+    #         system_docs = retriever.invoke(query) # Broad pull across system
+    #         if system_docs:
+    #             disambiguation_docs.extend(system_docs)
+    #     return disambiguation_docs
+    
+    def get_unfiltered_top_k(self, query: str, active_systems: list[str]) -> list[Document]:
+        """Fetches the best matching chunks from EVERY active system, for when the game is unclear."""
+        return self.retrieve(query, active_systems)
     
     def format_docs_with_metadata(self, docs: list[Document]) -> str:
         """Formats retrieved chunks with system tags for LLM context injection."""

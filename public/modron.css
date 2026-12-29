@@ -1,0 +1,16 @@
+[data-step-type="system_message"] [role="article"]::before {
+    content: "";
+    display: inline-block;
+    vertical-align: -2px;
+    width: 14px;
+    height: 14px;
+    margin-right: 10px;
+    border: 2px solid #a855f7;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
