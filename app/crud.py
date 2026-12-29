@@ -23,7 +23,7 @@ def authenticate_user(email: str, password: str, session: Session) -> int:
         user = session.execute(stmt).scalars().first()
         
         if user:
-            passcheck = bcrypt.checkpw(password.encode('utf-8'), user.password)
+            passcheck = bcrypt.checkpw(password.encode('utf-8')[:72], user.password)
             
             if passcheck: 
                 logger.info(f"[SYSTEM-app-auth] User authenticated successfully: {email}")
@@ -45,7 +45,7 @@ def register_user(email: str, password: str, session: Session) -> str:
     """Registers a new user."""
     logger.info(f"[SYSTEM-app-auth] Registration attempt for email: {email}")
     
-    hashed_pw = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
+    hashed_pw = bcrypt.hashpw(password.encode('utf-8')[:72], bcrypt.gensalt())
     username = email.split('@')[0]
     
     new_user = User(username=username, email=email, password=hashed_pw, created_at=datetime.now(), number_chats=5)

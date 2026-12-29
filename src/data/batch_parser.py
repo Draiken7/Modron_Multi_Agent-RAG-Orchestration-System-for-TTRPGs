@@ -68,7 +68,6 @@ class BatchDoclingParser:
         
 
         hold_buffer = []
-        part_counter = 1
         
         for start_idx in range(0, total_pages, self.chunk_size):
             end_idx = min(start_idx + self.chunk_size, total_pages)
@@ -124,6 +123,7 @@ class BatchDoclingParser:
         # Flush any remaining items in the buffer
         if hold_buffer:
             self._flush_buffer(hold_buffer, temp_dir, part_counter)
+            part_counter += 1
             
         return part_counter
         

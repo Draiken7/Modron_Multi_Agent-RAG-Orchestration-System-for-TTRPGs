@@ -1,0 +1,8 @@
+# Only for running the tests, never installed on the server
+pytest
+pytest-asyncio
+mongomock
+
+# Used by the code that reads rulebooks
+pypdf
+requests

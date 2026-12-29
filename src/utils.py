@@ -165,9 +165,10 @@ def get_semantic_chunks(master_md_path: Path) -> List[langchain_core.documents.b
 
     # --- Inspect the results ---
     logger.info("\n--- SAMPLE CHUNK ---")
-    sample = final_chunks[10] # Grab an arbitrary chunk to inspect
-    logger.info(f"Metadata: {sample.metadata}")
-    logger.info(f"Content:\n{sample.page_content[:200]}...")
+    if final_chunks:
+        sample = final_chunks[min(10, len(final_chunks) - 1)] # The 11th chunk, or the last one in a short book
+        logger.info(f"Metadata: {sample.metadata}")
+        logger.info(f"Content:\n{sample.page_content[:200]}...")
     return final_chunks
 
 

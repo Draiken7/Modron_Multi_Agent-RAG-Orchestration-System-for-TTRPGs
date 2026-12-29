@@ -139,7 +139,7 @@ class RetrieverNode:
         else:
             # Execute Hybrid Search (Vector + BM25 Ensemble) using your class
             docs = self.db.retrieve(
-                search_queries=clean_query,
+                search_queries=[clean_query, *state.expanded_keywords],
                 target_systems=systems,
                 strategy = RetrievalStrategy.HYBRID,
                 k = 4
