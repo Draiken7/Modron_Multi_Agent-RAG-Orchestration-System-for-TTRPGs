@@ -68,3 +68,36 @@ async def delete_messages(chat_id: str, user_id: int) -> bool:
     except Exception as e:
         logger.error(f"[SYSTEM-app-mongo] Error deleting messages for chat {chat_id} and user {user_id}: {e}")
         return False
+
+
+async def load_memory(chat_id: str, id: int) -> dict:
+    """
+    Get what Modron remembers about a chat: the last few turns and a summary of the older ones.
+    """
+    memory = {"recent_history": [], "chat_summary": ""}
+    
+    try:
+        chat = await chats.find_one({"_id": chat_id, "user_id": id})
+        if chat is not None:
+            memory["chat_summary"] = chat.get("summary", "")
+            memory["recent_history"] = chat.get("recent_history", [])
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error loading memory for chat {chat_id} and user {id}: {e}")
+    return memory
+
+
+async def save_memory(chat_id: str, id: int, recent_history: list, chat_summary: str) -> bool:
+    """
+    Update the memory to contain recent chat and summary for Modron enginer only. 
+    """
+    try:
+        await chats.update_one(
+            {"_id": chat_id, "user_id": id},
+            {"$set": {"recent_history": recent_history, "summary": chat_summary}},
+        )
+        logger.info(f"[SYSTEM-app-mongo] Saved memory for chat {chat_id} and user {id}.")
+        return True
+    
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error saving memory for chat {chat_id} and user {id}: {e}")
+        return False   

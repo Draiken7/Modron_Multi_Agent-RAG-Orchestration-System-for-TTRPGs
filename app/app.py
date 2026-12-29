@@ -10,6 +10,7 @@ from config import setupConfigurator
 from controllers import login_signup, can_use_chat, MAX_CHATS
 from data_layer import ModronDataLayer
 from engine import ask
+from chat_store import load_memory, save_memory
 
 # Logger setup ----------------------------------------------------------------------------------------------------------------------------------------
 # Define and ensure the log file path exists
@@ -125,6 +126,9 @@ async def main(message: cl.Message):
     # logger.info(f"[SYSTEM-app-genai] API Call Duration: {b - a}")
     # print(f"[SYSTEM-app-genai] API Call Duration: {b - a}")
     
+    user_id, chat_id = int(cl.user_session.get("user").metadata["id"]), cl.context.session.thread_id
+    memory = await load_memory(chat_id, user_id)
+    
     status = cl.Message(content="Thinking...", author="Modron", type="system_message")
     await status.send()
     
@@ -135,7 +139,7 @@ async def main(message: cl.Message):
     
     start = time()
     try:
-        result = await ask(message.content, show_status)
+        result = await ask(message.content, memory, show_status)
     finally:
         await status.remove()
     logger.info(f"[SYSTEM-app-engine] Answer took {time() - start:.1f} seconds.")
@@ -144,6 +148,7 @@ async def main(message: cl.Message):
         answer = "A gear has slipped in the great machine, and I could not finish your answer. Please ask me again in a moment."
     else:
         answer = result["draft_response"]
+        await save_memory(chat_id=chat_id, id=user_id, recent_history=result["recent_history"], chat_summary=result["chat_summary"])
     
     await cl.Message(
         content=answer,

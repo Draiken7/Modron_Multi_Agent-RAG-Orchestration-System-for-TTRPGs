@@ -1,5 +1,6 @@
 # v1 Imports
 from langchain.chat_models import init_chat_model
+from langchain_core.runnables import RunnableWithFallbacks
 
 from src.modron_logger import get_graph_logger
 
@@ -13,6 +14,16 @@ DEFAULT_PROVIDER = "google_genai"
 PROVIDER_MODELS = {
     "google_genai": {"fast": "gemini-3.1-flash-lite", "strong": "gemini-3.5-flash-lite"},
 }
+
+
+class ModelWithBackup(RunnableWithFallbacks):
+    """
+    A model that passes the work to a backup model when it fails.
+    """
+    def with_structured_output(self, schema):
+        main = self.runnable.with_structured_output(schema)
+        backups = [model.with_structured_output(schema) for model in self.fallbacks]
+        return main.with_fallbacks(backups)
 
 
 def get_model_config(provider: str, api_key: str) -> dict:
@@ -60,18 +71,47 @@ class ModelManager:
 
         logger.info("  [SYSTEM] Models Ready.")
 
+    # def _create_model(self, role: str):
+    #     """
+    #     Create the default model for a role ("fast" or "strong"), using the key from .env.
+    #     """
+    #     model_name = PROVIDER_MODELS[DEFAULT_PROVIDER][role]
+    #     options = {"model_provider": DEFAULT_PROVIDER, "timeout": 15, "max_retries": 2}
+        
+    #     # The replaceable model below is only built when it is first used.
+    #     # Building a plain one now makes a missing key fail at startup instead.
+    #     init_chat_model(model_name, **options)
+        
+        
+    #     return init_chat_model(
+    #         model_name,
+    #         configurable_fields=("model", "model_provider", "api_key"),
+    #         config_prefix=role,
+    #         **options,
+    #     )
+        
+    
     def _create_model(self, role: str):
         """
-        Create the default model for a role ("fast" or "strong"), using the key from .env.
+        Create the model for a role ("fast" or "strong"), with the other model as its backup.
         """
-        model_name = PROVIDER_MODELS[DEFAULT_PROVIDER][role]
-        options = {"model_provider": DEFAULT_PROVIDER, "timeout": 30, "max_retries": 2}
-        
+        backup_role = "strong" if role == "fast" else "fast"
+        models = PROVIDER_MODELS[DEFAULT_PROVIDER]
+
+        main = self._build_model(models[role], role, tries=1)
+        backup = self._build_model(models[backup_role], role, tries=2)
+        return ModelWithBackup(runnable=main, fallbacks=[backup])
+
+    def _build_model(self, model_name: str, role: str, tries: int):
+        """
+        Create one model, using the key from .env.
+        """
+        options = {"model_provider": DEFAULT_PROVIDER, "timeout": 15, "max_retries": tries}
+
         # The replaceable model below is only built when it is first used.
         # Building a plain one now makes a missing key fail at startup instead.
         init_chat_model(model_name, **options)
-        
-        
+
         return init_chat_model(
             model_name,
             configurable_fields=("model", "model_provider", "api_key"),

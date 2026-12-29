@@ -35,13 +35,13 @@ STATUS_TEXTS = {
 }
 
 
-async def ask(question: str, show_status):
+async def ask(question: str, memory:dict, show_status):
     """
     Send a question through to Modron and awaits response. Returns full result, or None if it fails.
     """
     try:
         result = None
-        async for kind, data in graph.astream({"user_query": question}, stream_mode=["tasks", "values"]):
+        async for kind, data in graph.astream({"user_query": question, **memory}, stream_mode=["tasks", "values"]):
             if kind == "values":
                 result = data
             elif "input" in data and data["name"] in STATUS_TEXTS:
