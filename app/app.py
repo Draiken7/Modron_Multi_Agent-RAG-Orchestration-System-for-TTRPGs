@@ -3,19 +3,17 @@ import chainlit as cl
 
 from time import perf_counter as time
 
-from pathlib import Path
 
-
+from settings import settings
 from config import setupConfigurator
-from controllers import login_signup, can_use_chat, MAX_CHATS
+from controllers import login_signup, can_use_chat
 from data_layer import ModronDataLayer
 from engine import ask
 from chat_store import load_memory, save_memory
 
 # Logger setup ----------------------------------------------------------------------------------------------------------------------------------------
 # Define and ensure the log file path exists
-LOG_FILE = Path(__file__).resolve().parent / "logs" / "app.log"
-LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+settings.log_file.parent.mkdir(parents=True, exist_ok=True)
 
 # Configure the global root logger
 logging.basicConfig(
@@ -23,7 +21,7 @@ logging.basicConfig(
     format="[%(asctime)s] [%(levelname)s] [%(name)s]: %(message)s",
     handlers=[
         # Writes all logs to your specified file
-        logging.FileHandler(LOG_FILE, encoding="utf-8"),
+        logging.FileHandler(settings.log_file, encoding="utf-8"),
         # Optional: Prints logs to the terminal at the same time
         logging.StreamHandler()
     ],
@@ -52,7 +50,7 @@ async def send_limit_warning():
     Warn the user that they have exhausted their chat limit.
     """
     await cl.Message(
-        content=f"**Quota reached:** you already have {MAX_CHATS} saved chats. Delete one from the sidebar, then start a new chat.",
+        content=f"**Quota reached:** you already have {settings.max_chats} saved chats. Delete one from the sidebar, then start a new chat.",
         author="System",
     ).send()
     
@@ -85,7 +83,7 @@ async def start_chat():
     """
     if not chat_allowed():
         await send_limit_warning()
-        logger.warning(f"[SYSTEM-app-chatManagement] User {cl.user_session.get('user').identifier} attempted to start a new chat but has reached the limit of {MAX_CHATS}.")
+        logger.warning(f"[SYSTEM-app-chatManagement] User {cl.user_session.get('user').identifier} attempted to start a new chat but has reached the limit of {settings.max_chats}.")
         return
     
 
@@ -114,7 +112,7 @@ async def main(message: cl.Message):
     # Call the live Google API asynchronously 
     if not chat_allowed():
         await send_limit_warning()
-        logger.warning(f"[SYSTEM-app-chatManagement] User {cl.user_session.get('user').identifier} attempted to send a message but has reached the limit of {MAX_CHATS}.")
+        logger.warning(f"[SYSTEM-app-chatManagement] User {cl.user_session.get('user').identifier} attempted to send a message but has reached the limit of {settings.max_chats}.")
         return
     
     # a = time()

@@ -1,17 +1,14 @@
-import os
-from pathlib import Path
-from dotenv import load_dotenv
 from datetime import datetime, timezone
 
 from pymongo import AsyncMongoClient
 import logging
 
+from settings import settings
 
-load_dotenv(Path(__file__).with_name(".env"))
 
 logger = logging.getLogger(__name__)
 
-client = AsyncMongoClient(os.environ.get("MONGODB_URI"))
+client = AsyncMongoClient(settings.mongodb_uri.get_secret_value())
 chats = client["modron"]["chats"]
 
 

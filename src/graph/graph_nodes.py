@@ -163,19 +163,25 @@ class RetrieverNode:
    
 class RouterFailSafeNode:
     """
-     Handles state management in case of Router Failure. This sets the guessed system list to multiple overwriting anything else that was written to that variable.
+    Handles state management in case of Router Failure. This sets the guessed system list to multiple overwriting anything else that was written to that variable.
+    Runs when the critic rejected every attempt. Keeps the router's last choice of game, if it made one.
     """
     def __init__(self):
         pass
     
-    def __call__(self, state: GameMasterState) -> dict:
-        systems_str = ", ".join(state.guessed_systems)
-        logger.warning(f"\n  └─► [NODE: RouterFailSafe] Executing guessed system overwrite to 'multiple' for summarization (Previous: {systems_str})...")
+    # def __call__(self, state: GameMasterState) -> dict:
+    #     systems_str = ", ".join(state.guessed_systems)
+    #     logger.warning(f"\n  └─► [NODE: RouterFailSafe] Executing guessed system overwrite to 'multiple' for summarization (Previous: {systems_str})...")
         
-        # Must return a dictionary for a langGraph Node
-        return {
-            "guessed_systems": ['multiple']
-        }
+    #     # Must return a dictionary for a langGraph Node
+    #     return {
+    #         "guessed_systems": ['multiple']
+    #     }
+        
+    def __call__(self, state: GameMasterState) -> dict:
+        systems = state.guessed_systems or ['multiple']
+        logger.warning(f"\n  └─► [NODE: RouterFailSafe] Continuing with the router's last choice: {', '.join(systems)}...")
+        return {"guessed_systems": systems}
    
         
 class SummarizerNode:

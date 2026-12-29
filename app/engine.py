@@ -1,12 +1,9 @@
 import sys
 import logging
 
-from pathlib import Path
-from dotenv import load_dotenv
+from settings import APP_FOLDER
 
-APP_FOLDER = Path(__file__).resolve().parent
 sys.path.append(str(APP_FOLDER.parent))
-load_dotenv(APP_FOLDER/".env")
 
 # Above code also allows to actually find src module
 from src.graph.graph_builder import build_graph

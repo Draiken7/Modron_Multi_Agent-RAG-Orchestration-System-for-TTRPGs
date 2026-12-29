@@ -11,7 +11,7 @@ def route_phase_1(state: GameMasterState) -> str:
     """
     if state.phase_1_passed:
         return Nodes.RETRIEVER
-    elif state.phase_1_retries > 2:
+    elif state.phase_1_retries > 1:
         return Nodes.RFAIL
     else:
         return Nodes.ROUTER

@@ -6,10 +6,8 @@ from typing import Union
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
+from settings import settings
 from crud import authenticate_user, register_user, get_user_details, update_number_chats, count_user_chats, get_chat
-
-
-MAX_CHATS = 5
 
 
 logger = logging.getLogger(__name__)
@@ -74,7 +72,7 @@ def can_use_chat(id: int, chat_id: str, session: Session) -> bool:
         chat = get_chat(chat_id, session)
         if chat is not None:
             return chat.user_id == id
-        return count_user_chats(id, session) < MAX_CHATS
+        return count_user_chats(id, session) < settings.max_chats
     except SQLAlchemyError as e:
         logger.error(f"[SYSTEM-app-chatManagement] Could not check the chat limit for user {id}: {e}")
         return False
