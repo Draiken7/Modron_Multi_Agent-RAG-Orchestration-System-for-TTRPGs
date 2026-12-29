@@ -1,0 +1,13 @@
+.git
+.files
+**/.env
+**/__pycache__
+**/*.sqlite3-journal
+app/db.sqlite3
+app/logs
+graph_log.txt
+data_log.txt
+data
+notebook
+tests
+assets

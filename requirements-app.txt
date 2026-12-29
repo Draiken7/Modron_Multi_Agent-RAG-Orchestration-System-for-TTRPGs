@@ -1,0 +1,25 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# The web app
+chainlit
+pydantic-settings
+SQLAlchemy
+pymongo
+bcrypt
+python-dotenv
+
+# Modron's agents
+langchain
+langchain-classic
+langchain-community
+langchain-google-genai
+langchain-text-splitters
+langgraph
+
+# Searching the rulebooks
+chromadb
+langchain-chroma
+langchain-huggingface
+sentence-transformers
+rank-bm25
+torch==2.5.1+cpu
