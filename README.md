@@ -5,12 +5,19 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Stateful_Agents-orange)](https://python.langchain.com/docs/langgraph)
+[![Gemini](https://img.shields.io/badge/Google_Gemini-LLMs-4285F4)](https://ai.google.dev/)
+[![Chainlit](https://img.shields.io/badge/Chainlit-Web_App-F80061)](https://chainlit.io/)
+[![Docker](https://img.shields.io/badge/Docker-Deployed_on_GCP-2496ED)](https://www.docker.com/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local_LLMs-black)](https://ollama.com/)
 [![IBM Docling](https://img.shields.io/badge/Docling-PDF_Parsing-blue)](https://github.com/DS4SD/docling)
 [![Architecture: Decoupled](https://img.shields.io/badge/Architecture-Decoupled_Ingestion-success)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 
+
+### [Try the live app: modron-ttrpg.duckdns.org](https://modron-ttrpg.duckdns.org)
+
+Sign up with any email and password, then ask a rules question such as *"How does falling damage work in DnD?"*
 
 > ***What is a Modron?***
 >
@@ -30,11 +37,26 @@ If a user asks a naive RAG system, "How do sneak attacks work?", a standard sema
 
 **The Solution:** To resolve this, Modron introduces a resilient Multi-Agent Routing LangGraph Pipeline that favours cyclical, multi-agent reflection loops:
 
-1. **Intent Routing:** A fast local LLM intercepts the query, strips conversational filler to create a keyword-dense prompt, and identifies the target game system using both the immediate prompt and contextual chat history.
+1. **Intent Routing:** A fast LLM intercepts the query, strips conversational filler to create a keyword-dense prompt, and identifies the target game system using both the immediate prompt and contextual chat history.
 2. **Intent Critique:** A secondary evaluator Agent checks the routed intent. If confidence is low, the query is routed back for re-evaluation. Upon exhausting retries, it triggers a graceful failure state, pulling general context from games in database to generate summaries while ask the user for clarification.
 3. **Hybrid RRF Retrieval:** Isolated by strict metadata filtering, the system uses a 50/50 Reciprocal Rank Fusion of dense semantic search (ChromaDB) and exact keyword matching (BM25).
 4. **Generation & Hallucination Critique:** A heavy generation LLM drafts an answer, which is immediately audited by a strict Critic LLM to check for contextual accuracy and prevent hallucinated answers.
 5. **Autonomous Recovery (Deep Reflection):** If the Critic detects a hallucination, the system does not simply fail. It triggers a recovery workflow, invoking specialized agents to perform Keyword Expansion, System Re-Evaluation, and HyDE (Hypothetical Document Embeddings) to artificially generate new semantic vectors and re-attempt retrieval.
+---
+## The Web App
+
+The live app puts the multi-agent system behind a chat interface, with accounts, saved chats and follow-up questions.
+
+| Part | Technology | What it does |
+|---|---|---|
+| Chat interface | Chainlit | Login, saved chats (open, rename, delete), and live status messages for each agent |
+| Agents | LangGraph, LangChain | One shared graph serves every user. The AI model and provider can be changed per question |
+| AI models | Gemini 3.1 and 3.5 Flash Lite | Each model is the other's backup if a call fails or takes too long |
+| Rulebook search | ChromaDB, BM25, BGE embeddings | Hybrid search over D&D SRD 5.2.1, Blades in the Dark SRD, and Lasers & Feelings |
+| Accounts | SQLAlchemy, SQLite | Users with hashed passwords, and their list of chats |
+| Conversations | MongoDB Atlas | Full chats, plus the memory Modron uses: the last 5 turns and a summary of older ones |
+| Hosting | Docker, Google Compute Engine, Caddy | Containerized deployment with automatic HTTPS |
+
 ---
 ## Architecture
 
@@ -117,11 +139,12 @@ When standard retrieval fails to provide sufficient context, or the GM Agent rep
 
 ## Evaluation and Observations
 
-The system was evaluated using System Rule Documents from four games, namely: Dungeons and Dragons, Pathfinder, Blades in the Dark and Laser and Feelings. The first set of tests were done using independent queries to the LLM. These test results are available in [tests/independent](tests/independent) section with the output of the graph updates stored in [graph_out.txt](tests/independent/graph_out.txt). 
+The system was evaluated using System Rule Documents from four games, namely: Dungeons and Dragons, Pathfinder, Blades in the Dark and Laser and Feelings. The first set of tests were done using independent queries to the LLM. These test results are available in [tests/independent](tests/independent) section, in [graph_log.txt](tests/independent/graph_log.txt). 
 
 A custom LLM-as-a-judge test framework inspired by RAGAS was also used to evaluate the model using a contrived reference dataset to overcome the lack of reference data due to issues like licensing restrictions and subjective rule interpretations. The evaluation results are provided in [test/llm_judge](tests/llm_judge) in the [evaluation.json](tests/llm_judge/evaluation_results.json) file.
 
 > Note:
+>- These results are from the original version, which ran on local models. The live app uses Google Gemini, so its results may differ.
 >- Since the project was developed locally, the model used for almost all systems was [*Qwen3.5 with 8B*](https://qwen.ai/blog?id=qwen3.5) parameters (due to local hardware bottleneck). However, the ModelManager ([graph_models.py](src/graph/graph_models.py)) allows for customizing different models/api calls for various agents used for fine tuning.
 >- The evaluation results were generated with the help of Google's [*Gemma 4 with 31B*](https://deepmind.google/models/gemma/gemma-4/) parameters (API Calls)
 
@@ -154,18 +177,44 @@ A custom LLM-as-a-judge test framework inspired by RAGAS was also used to evalua
 
 ## Installation and QuickStart
 
-Modron relies on local execution for both data parsing and orchestration. Follow these steps to configure your local environment.
+The easiest way to try Modron is the [live app](https://modron-ttrpg.duckdns.org). To run it yourself, choose one of the two options below.
 
-### Prerequisites
+### Option A: Run the web app with Docker
+
+1. Clone the repository and open its folder:
+```bash
+git clone https://github.com/Draiken7/Modron_Multi_Agent-RAG-Orchestration-System-for-TTRPGs.git modron
+cd modron
+```
+2. Add a rulebook library. The rulebooks are not included in this repository, so the app expects a ChromaDB library in `vectorDB/chromaDB` and a list of its games in `vectorDB/systems.json`. Option B sets up the tools that build one.
+3. Create `app/.env` with your own keys:
+```
+GOOGLE_API_KEY=your Gemini API key
+MONGODB_URI=your MongoDB connection string
+CHAINLIT_AUTH_SECRET=run "chainlit create-secret" to make one
+```
+4. Build and run it, then open http://localhost:8000:
+```bash
+docker build -t modron .
+docker run --rm -it -p 8000:8000 -v "$PWD/app/.env:/modron/app/.env:ro" -v modron-data:/modron/userdata -e DATABASE_URI=sqlite:////modron/userdata/db.sqlite3 modron
+```
+
+`requirements-app.txt` and `constraints.txt` are for the web app. `requirements.txt` is for Option B.
+
+### Option B: Work on the pipeline locally
+
+Follow these steps to set up document parsing and the notebooks.
+
+#### Prerequisites
 * **Python 3.10.4** (Strictly required for dependency mapping).
 * **Ollama** (Required to serve local open-weight models). [Download Ollama here](https://ollama.com/), [Ollama Quickstart Here](https://docs.ollama.com/quickstart).
 
-### Step 1: Clone the Repository
+#### Step 1: Clone the Repository
 ```bash
-git clone [https://github.com/Draiken7/Modron_Multi_Agent-RAG-Orchestration-System-for-TTRPGs.git](https://github.com/Draiken7/Modron_Multi_Agent-RAG-Orchestration-System-for-TTRPGs.git)
+git clone https://github.com/Draiken7/Modron_Multi_Agent-RAG-Orchestration-System-for-TTRPGs.git
 ```
 
-### Step 2: Automated Environment Setup
+#### Step 2: Automated Environment Setup
 To ensure all dependencies (including LangGraph, ChromaDB, and IBM Docling) are installed correctly, run the provided setup script for your operating system.
 
 **For Windows:**
@@ -180,14 +229,14 @@ chmod +x setup.sh
 ./setup.sh
 ```
 
-### Step 3: Activate the Environment
+#### Step 3: Activate the Environment
 Once the setup completes, activate the virtual environment:
 
 - Windows: `.venv\Scripts\activate`
 
 - macOS / Linux: `source .venv/bin/activate`
 
-### Step 4: Local Model Configuration (OPTIONAL)
+#### Step 4: Local Model Configuration (OPTIONAL)
 Unless you plan to use non local LLM models / agents, Pull the required models into your local Ollama instance before running the Jupyter Notebooks:
 
 ```bash
@@ -211,3 +260,18 @@ To achieve enterprise-grade retrieval precision, the following pipeline upgrades
 1. **Parent-Child Retrieval:** Implementing a dual-chunking strategy where ChromaDB searches highly granular "Child" chunks (for exact semantic precision) but passes the linked, comprehensive "Parent" chunk to the LLM (to maintain narrative and mechanical context).
 2. **Regex-Based Table Shielding:** Adding a preprocessing pipeline step to identify and extract Markdown tables prior to chunking, injecting them back into the parsed chunks to preserve structural integrity for data-heavy queries.
 3. **Context Window Management:** Introducing a token-aware reranker post-retrieval to ensure the context passed to the generation node never exceeds the local LLM's maximum limits.
+
+**Planned for the web app:**
+1. **Bring your own rulebooks:** Users build a private library from books they own, stored on their own Google Drive.
+2. **MCP server:** Offering Modron's rulebook search as tools for other AI assistants.
+3. **Choose your own AI provider:** Users connect their own API key.
+
+---
+
+## Rulebook Credits
+
+**Dungeons & Dragons:** This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+**Blades in the Dark:** Uses the [Blades in the Dark System Reference Document](https://bladesinthedark.com), a product of One Seven Design, written by John Harper, under the [Creative Commons Attribution 3.0 Unported license](https://creativecommons.org/licenses/by/3.0/).
+
+**Lasers & Feelings:** Uses "Lasers & Feelings: The Doubleclicks Tribute RPG", © 2013 by [John Harper](https://johnharper.itch.io), under the [Creative Commons Attribution 4.0 license](https://creativecommons.org/licenses/by/4.0/).
