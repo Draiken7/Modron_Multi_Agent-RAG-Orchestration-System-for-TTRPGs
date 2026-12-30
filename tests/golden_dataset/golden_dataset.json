@@ -1,0 +1,261 @@
+{
+  "about": "Questions for checking Modron after a change. Every quote is copied from the rulebook library. The rulebooks and their licences are credited in README.md. Bold and other formatting is left out of the quotes, so compare them without it.",
+  "reviewed_by_a_human": true,
+  "questions": [
+    {
+      "id": "dnd-falling",
+      "question": "How does falling damage work in DnD?",
+      "recent_history": [],
+      "expected_games": [
+        "dungeons_and_dragons"
+      ],
+      "reference_quotes": [
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "A creature that falls takes 1d6 Bludgeoning damage at the end of the fall for every 10 feet it fell, to a maximum of 20d6. When the creature lands, it has the Prone condition unless it avoids taking any damage from the fall."
+        }
+      ],
+      "ideal_answer": "The creature takes 1d6 Bludgeoning damage for every 10 feet it fell, up to 20d6. It lands Prone unless it avoids all of the damage.",
+      "what_it_tests": "A simple question with one clear rule"
+    },
+    {
+      "id": "dnd-double-resistance",
+      "question": "In DnD, I have Resistance to Fire damage and also Resistance to all damage. How much damage do I take from a Fireball that deals 30?",
+      "recent_history": [],
+      "expected_games": [
+        "dungeons_and_dragons"
+      ],
+      "reference_quotes": [
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "If you have Resistance to a damage type, damage of that type is halved against you (round down)."
+        },
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "Multiple instances of Resistance or Vulnerability that affect the same damage type count as only one instance."
+        }
+      ],
+      "ideal_answer": "15 damage. Resistance halves the damage, and having it twice for the same damage type counts only once, so it is not halved again.",
+      "what_it_tests": "Joining two rules that are in different places"
+    },
+    {
+      "id": "dnd-time-stop",
+      "question": "In DnD, I cast Time Stop. Can I pull a sword out of an enemy's hand before time resumes?",
+      "recent_history": [],
+      "expected_games": [
+        "dungeons_and_dragons"
+      ],
+      "reference_quotes": [
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "This spell ends if one of the actions you use during this period, or any effects that you create during it, affects a creature other than you or an object being worn or carried by someone other than you."
+        }
+      ],
+      "ideal_answer": "You can try, but it ends Time Stop, because the sword is an object carried by someone else. The spell also ends if you affect another creature.",
+      "what_it_tests": "A rule the AI may remember wrongly from other editions of the game"
+    },
+    {
+      "id": "dnd-resilient-sphere",
+      "question": "In DnD, can enemies hurt me while I'm inside a Resilient Sphere, and can I attack them from inside?",
+      "recent_history": [],
+      "expected_games": [
+        "dungeons_and_dragons"
+      ],
+      "reference_quotes": [
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "The sphere is immune to all damage, and a creature or object inside can't be damaged by attacks or effects originating from outside, nor can a creature inside the sphere damage anything outside it."
+        }
+      ],
+      "ideal_answer": "No to both. Nothing outside can damage you, and you cannot damage anything outside. The sphere itself is immune to all damage.",
+      "what_it_tests": "A question with two parts"
+    },
+    {
+      "id": "dnd-help-out-of-combat",
+      "question": "In DnD, how can I help an ally with an ability check when we're not in combat?",
+      "recent_history": [],
+      "expected_games": [
+        "dungeons_and_dragons"
+      ],
+      "reference_quotes": [
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "Assist an Ability Check. Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool."
+        }
+      ],
+      "optional_quotes": [
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill."
+        },
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "As a Bonus Action, you can inspire another creature within 60 feet of yourself who can see or hear you. That creature gains one of your Bardic Inspiration dice."
+        }
+      ],
+      "ideal_answer": "Take the Help action: if you are near enough and have the right skill or tool proficiency, your ally has Advantage on their next ability check with it. The answer may also mention class features and spells, such as Guidance (+1d4) or a Bard's Bardic Inspiration, but it doesn't have to.",
+      "what_it_tests": "A broader question whose answer is spread over several parts of the book"
+    },
+    {
+      "id": "blades-flashback",
+      "question": "How much stress does a flashback cost in Blades in the Dark?",
+      "recent_history": [],
+      "expected_games": [
+        "blades_in_the_dark"
+      ],
+      "reference_quotes": [
+        {
+          "game": "blades_in_the_dark",
+          "quote": "The GM sets a stress cost when you activate a flashback action."
+        },
+        {
+          "game": "blades_in_the_dark",
+          "quote": "0 Stress: An ordinary action for which you had easy opportunity."
+        },
+        {
+          "game": "blades_in_the_dark",
+          "quote": "1 Stress: A complex action or unlikely opportunity."
+        },
+        {
+          "game": "blades_in_the_dark",
+          "quote": "2 (or more) Stress: An elaborate action that involved special opportunities or contingencies."
+        }
+      ],
+      "ideal_answer": "The GM sets the cost: 0 stress for an ordinary action with an easy opportunity, 1 for a complex action or unlikely opportunity, and 2 or more for an elaborate action that needed special opportunities or contingencies.",
+      "what_it_tests": "Listing every option without missing one"
+    },
+    {
+      "id": "blades-resistance",
+      "question": "In Blades in the Dark, I resist a consequence and my highest die is a 4. How much stress do I take?",
+      "recent_history": [],
+      "expected_games": [
+        "blades_in_the_dark"
+      ],
+      "reference_quotes": [
+        {
+          "game": "blades_in_the_dark",
+          "quote": "When your PC suffers a consequence that you don't like, you can choose to resist it. Just tell the GM, \"No, I don't think so. I'm resisting that.\" Resistance is always automatically effective—the GM will tell you if the consequence is reduced in severity or if you avoid it entirely. Then, you'll make a resistance roll to see how much stress your character suffers as a result of their resistance."
+        },
+        {
+          "game": "blades_in_the_dark",
+          "quote": "You make the roll using one of your character's attributes (Insight, Prowess, or Resolve). The GM chooses the attribute, based on the nature of consequences:"
+        },
+        {
+          "game": "blades_in_the_dark",
+          "quote": "Your character suffers 6 stress when they resist, minus the highest die result from the resistance roll. So, if you rolled a 4, you'd suffer 2 stress. If you rolled a 6, you'd suffer zero stress. If you get a critical result, you also clear 1 stress."
+        }
+      ],
+      "ideal_answer": "2 stress: 6 minus the highest die, which is 4.",
+      "what_it_tests": "Using a rule with a number"
+    },
+    {
+      "id": "blades-bonus-dice",
+      "question": "In Blades in the Dark, can I push myself and also take a Devil's Bargain to get two extra dice on the same action roll?",
+      "recent_history": [],
+      "expected_games": [
+        "blades_in_the_dark"
+      ],
+      "reference_quotes": [
+        {
+          "game": "blades_in_the_dark",
+          "quote": "you can either push yourself (take 2 stress) or you can accept a Devil's Bargain (you can't get dice for both, it's one or the other)."
+        }
+      ],
+      "ideal_answer": "No. You can get a bonus die from pushing yourself (2 stress) or from a Devil's Bargain, but not from both. A second bonus die can come from a teammate's assistance.",
+      "what_it_tests": "A question where the right answer is no"
+    },
+    {
+      "id": "lasers-number",
+      "question": "In Lasers & Feelings, my number is 4 and I'm using science. What do I need to roll, and what happens if I roll a 4?",
+      "recent_history": [],
+      "expected_games": [
+        "lasers_and_feelings"
+      ],
+      "reference_quotes": [
+        {
+          "game": "lasers_and_feelings",
+          "quote": "If you're using LASERS (science, reason), you want to roll under your number."
+        },
+        {
+          "game": "lasers_and_feelings",
+          "quote": "If you roll your number exactly , you have LASER FEELINGS . You get a special insight into what's going on. Ask the GM a question and they'll answer you honestly."
+        },
+        {
+          "game": "lasers_and_feelings",
+          "quote": "(A roll of LASER FEELINGS counts as a success.)"
+        }
+      ],
+      "ideal_answer": "Science uses LASERS, so you want to roll under 4: a 1, 2 or 3. Rolling exactly 4 is LASER FEELINGS: it counts as a success, and you can ask the GM a question that they answer honestly.",
+      "what_it_tests": "The smallest rulebook"
+    },
+    {
+      "id": "no-game-named",
+      "question": "How can I help another player with their roll?",
+      "recent_history": [],
+      "expected_games": [
+        "multiple"
+      ],
+      "reference_quotes": [
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "Assist an Ability Check. Choose one of your skill or tool proficiencies and one ally who is near enough for you to assist verbally or physically when they make an ability check. That ally has Advantage on the next ability check they make with the chosen skill or tool."
+        },
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "Assist an Attack Roll. You momentarily distract an enemy within 5 feet of you, giving Advantage to the next attack roll by one of your allies against that enemy."
+        },
+        {
+          "game": "blades_in_the_dark",
+          "quote": "When you assist another player who's rolling, describe what your character does to help. Take 1 stress and give them +1d to their roll."
+        },
+        {
+          "game": "lasers_and_feelings",
+          "quote": "HELPING: If you want to help someone else who's rolling, say how you try to help and make a roll. If you succeed, give them +1d ."
+        }
+      ],
+      "ideal_answer": "It depends on the game. In D&D, the Help action gives an ally Advantage on an ability check or an attack roll. In Blades in the Dark, you describe your help, take 1 stress and give them +1d. In Lasers & Feelings, you say how you help and make a roll, and if you succeed you give them +1d. Modron should then ask which game is being played.",
+      "what_it_tests": "No game is named, so Modron should compare the games and ask"
+    },
+    {
+      "id": "follow-up-water",
+      "question": "What if I land in water?",
+      "recent_history": [
+        "User: How does falling damage work in DnD?",
+        "AI: A creature takes 1d6 Bludgeoning damage for every 10 feet it fell, up to 20d6, and lands Prone unless it avoids the damage."
+      ],
+      "expected_games": [
+        "dungeons_and_dragons"
+      ],
+      "reference_quotes": [
+        {
+          "game": "dungeons_and_dragons",
+          "quote": "A creature that falls into water or another liquid can use its Reaction to make a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check to hit the surface head or feet first. On a successful check, any damage resulting from the fall is halved."
+        }
+      ],
+      "ideal_answer": "You can use your Reaction to make a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check. If you succeed, the damage from the fall is halved.",
+      "what_it_tests": "Memory: the question only makes sense with the one before it"
+    },
+    {
+      "id": "unknown-cyberpunk",
+      "question": "How does the damage multiplication work for the Autofire skill in Cyberpunk RED?",
+      "recent_history": [],
+      "expected_games": [
+        "multiple"
+      ],
+      "reference_quotes": [],
+      "ideal_answer": "Modron should say that it does not have the Cyberpunk RED rules. It must not explain Autofire.",
+      "what_it_tests": "Admitting that it doesn't have a game"
+    },
+    {
+      "id": "unknown-cthulhu",
+      "question": "What does 'Became a Believer' mean when reading Mythos books in Call of Cthulhu?",
+      "recent_history": [],
+      "expected_games": [
+        "multiple"
+      ],
+      "reference_quotes": [],
+      "ideal_answer": "Modron should say that it does not have the Call of Cthulhu rules. It must not explain the term.",
+      "what_it_tests": "Admitting that it doesn't have a game"
+    }
+  ]
+}

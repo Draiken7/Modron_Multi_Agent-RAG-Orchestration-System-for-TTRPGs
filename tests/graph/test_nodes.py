@@ -87,7 +87,7 @@ def test_known_game_searches_only_that_game(games):
     result = nodes.RetrieverNode(games, db)(state(guessed_systems=["dungeons_and_dragons"], clean_query="grapple"))
     assert db.searches[0][0] == "one game"
     assert db.searches[0][2] == ["dungeons_and_dragons"]
-    assert result == {"retrieved_context": "a rule"}
+    assert result == {"retrieved_context": "a rule", "retrieved_docs": ["a rule"]}
 
 
 @pytest.mark.parametrize("guess", [[], ["multiple"]])

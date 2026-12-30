@@ -72,6 +72,7 @@ def test_normal_question():
     assert path == ["router", "routercritic", "retriever", *ANSWER, "memory"]
     assert result["draft_response"] == "ANSWER"
     assert result["recent_history"] == ["User: How do I grapple?", "AI: ANSWER"]
+    assert result["retrieved_docs"] == ["rule"]  # The app needs these to show sources
 
 
 def test_unknown_game_asks_which_one():

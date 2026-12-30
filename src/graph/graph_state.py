@@ -58,6 +58,10 @@ class GameMasterState(BaseModel):
         default="", 
         description="The formatted string of rulebook chunks pulled from the database."
     )
+    retrieved_docs: list = Field(
+        default_factory=list, 
+        description="The same rulebook chunks with their headings, used to show sources."
+    )
     draft_response: str = Field(
         default="", 
         description="The current generated answer draft."

@@ -157,7 +157,8 @@ class RetrieverNode:
             logger.info(f"      ↳ [SUCCESS] Retrieved and formatted {len(docs)} chunks.")
             
         return {
-            "retrieved_context": formatted_context
+            "retrieved_context": formatted_context,
+            "retrieved_docs": docs,
         }
      
    

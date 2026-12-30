@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     database_uri: str = f"sqlite:///{(APP_FOLDER / 'db.sqlite3').as_posix()}"
     log_file: Path = APP_FOLDER / "logs" / "app.log"
     max_chats: int = 5
+    
+    # Words that are in almost every rule, so sharing them proves nothing
+    common_words: set[str] = set(
+        "a all also an and any are as at be been but by can could do does for from get has have how if in into is it its "
+        "may more must no not of on one only or other so than that the their them then there they this to up use uses "
+        "using was what when which while who will with would you your".split()
+    )
 
 
 settings = Settings()

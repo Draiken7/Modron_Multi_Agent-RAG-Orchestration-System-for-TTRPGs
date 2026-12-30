@@ -153,5 +153,8 @@ class DatabaseOP:
         formatted_blocks = []
         for doc in docs:
             system_tag = doc.metadata.get(PersistentVars.METADATA["systems"], "General/Unknown").upper()
-            formatted_blocks.append(f"--- [SYSTEM: {system_tag}] ---\n{doc.page_content}")
+            levels = [doc.metadata.get(level) for level in ("Chapter", "Section", "Subsection")]
+            headings = list(dict.fromkeys(level for level in levels if level))  # Leave out empty and repeated ones
+            heading_line = f"[HEADING: {' > '.join(headings)}]\n" if headings else ""
+            formatted_blocks.append(f"--- [SYSTEM: {system_tag}] ---\n{heading_line}{doc.page_content}")
         return "\n\n".join(formatted_blocks)

@@ -10,6 +10,7 @@ from controllers import login_signup, can_use_chat
 from data_layer import ModronDataLayer
 from engine import ask
 from chat_store import load_memory, save_memory
+from sources import add_sources
 
 # Logger setup ----------------------------------------------------------------------------------------------------------------------------------------
 # Define and ensure the log file path exists
@@ -145,7 +146,7 @@ async def main(message: cl.Message):
     if result is None:
         answer = "A gear has slipped in the great machine, and I could not finish your answer. Please ask me again in a moment."
     else:
-        answer = result["draft_response"]
+        answer = add_sources(result["draft_response"], result["retrieved_docs"])
         await save_memory(chat_id=chat_id, id=user_id, recent_history=result["recent_history"], chat_summary=result["chat_summary"])
     
     await cl.Message(

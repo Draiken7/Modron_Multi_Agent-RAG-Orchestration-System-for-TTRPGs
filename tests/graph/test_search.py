@@ -58,3 +58,11 @@ def test_word_index_is_built_once(db):
 def test_rules_are_labelled_with_their_game(db):
     text = db.format_docs_with_metadata([Document(page_content="A rule", metadata={"system": "blades_in_the_dark"})])
     assert text == "--- [SYSTEM: BLADES_IN_THE_DARK] ---\nA rule"
+
+
+def test_rules_are_labelled_with_their_headings(db):
+    """A long rule is cut into parts, and only the first part contains its own heading."""
+    rule = Document(page_content="AC 18", metadata={"system": "dungeons_and_dragons", "Chapter": "Monsters", "Section": "Horned Devil"})
+    assert db.format_docs_with_metadata([rule]) == (
+        "--- [SYSTEM: DUNGEONS_AND_DRAGONS] ---\n[HEADING: Monsters > Horned Devil]\nAC 18"
+    )

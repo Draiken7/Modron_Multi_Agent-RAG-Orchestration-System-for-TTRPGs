@@ -60,7 +60,7 @@ def fill_all_chats(session, user_id):
         record_chat(f"full-{number}", user_id, "Hello", session)
 
 
-ANSWER = {"draft_response": "1d6 per 10 feet", "recent_history": ["User: q", "AI: a"], "chat_summary": "D&D"}
+ANSWER = {"draft_response": "1d6 per 10 feet", "retrieved_docs": [], "recent_history": ["User: q", "AI: a"], "chat_summary": "D&D"}
 
 
 async def test_answer_is_shown_and_the_status_disappears(screen, modron):
