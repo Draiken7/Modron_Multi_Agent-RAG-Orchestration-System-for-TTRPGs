@@ -12,7 +12,7 @@ client = AsyncMongoClient(settings.mongodb_uri.get_secret_value())
 chats = client["modron"]["chats"]
 
 
-async def save_message(chat_id: str, user_id: int, message_id: str, role: str, text: str, timestamp: datetime) -> bool:
+async def save_message(chat_id: str, user_id: int, message_id: str, role: str, text: str, timestamp: datetime, run_id: str = None) -> bool:
     """
     Save each message with proper id, role and text to the particular users particular chat.
     """
@@ -21,7 +21,8 @@ async def save_message(chat_id: str, user_id: int, message_id: str, role: str, t
             "id": message_id,
             "role": role,
             "text": text,
-            "timestamp": timestamp
+            "timestamp": timestamp,
+            "run_id": run_id,
         }
         
         await chats.update_one(
@@ -97,4 +98,34 @@ async def save_memory(chat_id: str, id: int, recent_history: list, chat_summary:
     
     except Exception as e:
         logger.error(f"[SYSTEM-app-mongo] Error saving memory for chat {chat_id} and user {id}: {e}")
-        return False   
+        return False
+
+
+async def update_feedback(run_id: str, change: dict) -> bool:
+    """
+    Change the thumbs up or down of one answer. Return False if the answer was not found or MongoDB fails.
+    """
+    try:
+        result = await chats.update_one({"messages.run_id": run_id}, change)
+        if result.matched_count == 0:
+            logger.warning(f"[SYSTEM-app-mongo] No answer from run {run_id} found for this feedback.")
+            return False
+        logger.info(f"[SYSTEM-app-mongo] Updated feedback for run {run_id}.")
+        return True
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error updating feedback for run {run_id}: {e}")
+        return False
+
+
+async def save_feedback(run_id: str, value: int, comment: str) -> bool:
+    """
+    Save a thumbs up (1) or down (0), with an optional comment.
+    """
+    return await update_feedback(run_id, {"$set": {"messages.$.feedback": {"value": value, "comment": comment}}})
+
+
+async def remove_feedback(run_id: str) -> bool:
+    """
+    Remove a thumbs up or down.
+    """
+    return await update_feedback(run_id, {"$unset": {"messages.$.feedback": ""}})

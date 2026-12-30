@@ -18,8 +18,8 @@ def layer(session, user_id, mongo, monkeypatch):
     return data_layer.ModronDataLayer(session=session)
 
 
-def step(text, type="user_message", step_id="m1", chat_id="chat-1", second=1):
-    return {"id": step_id, "threadId": chat_id, "type": type, "output": text,
+def step(text, type="user_message", step_id="m1", chat_id="chat-1", second=1, run_id=None):
+    return {"id": step_id, "threadId": chat_id, "type": type, "output": text, "parentId": run_id,
             "createdAt": f"2026-01-01T12:00:{second:02d}.000000Z"}
 
 
@@ -99,6 +99,71 @@ async def test_chat_stays_listed_if_its_messages_could_not_be_deleted(layer, ses
 
     await layer.delete_thread("chat-1")
     assert get_chat("chat-1", session) is not None
+
+
+def vote(value, comment=None, run_id="run-1"):
+    return SimpleNamespace(forId=run_id, value=value, comment=comment)
+
+
+@pytest.fixture
+async def answered(layer):
+    """A chat with Modron's greeting, one question and its answer."""
+    await layer.create_step(step("How do I grapple?", step_id="m1", second=2))
+    await layer.create_step(step("Greetings!", type="assistant_message", step_id="m0", second=1, run_id="run-0"))
+    await layer.create_step(step("Make a check.", type="assistant_message", step_id="m2", second=3, run_id="run-1"))
+    return layer
+
+
+async def saved_vote(layer):
+    thread = await layer.get_thread("chat-1")
+    return next(s["feedback"] for s in thread["steps"] if s["id"] == "run-1")
+
+
+async def test_only_an_answer_is_put_inside_a_run(answered):
+    """Chainlit shows the thumbs only on answers inside a run, and the greeting needs none."""
+    steps = (await answered.get_thread("chat-1"))["steps"]
+    assert [(s["id"], s["parentId"]) for s in steps] == [
+        ("m0", None), ("m1", None), ("run-1", None), ("m2", "run-1"),
+    ]
+
+
+async def test_a_vote_is_still_there_when_the_chat_is_reopened(answered):
+    assert await saved_vote(answered) is None
+    assert await answered.upsert_feedback(vote(0, "Wrong rule")) == "run-1"
+    assert await saved_vote(answered) == {"id": "run-1", "forId": "run-1", "value": 0, "comment": "Wrong rule"}
+
+
+async def test_a_vote_can_be_changed_and_removed(answered):
+    await answered.upsert_feedback(vote(0, "Bad"))
+    await answered.upsert_feedback(vote(1))
+    assert (await saved_vote(answered))["value"] == 1
+    assert await answered.delete_feedback("run-1") is True
+    assert await saved_vote(answered) is None
+
+
+async def test_user_is_told_when_a_vote_is_not_saved(answered):
+    with pytest.raises(RuntimeError):
+        await answered.upsert_feedback(vote(1, run_id="missing"))
+
+
+async def test_each_answer_shows_its_own_vote(answered):
+    await answered.create_step(step("And shoving?", step_id="m3", second=4))
+    await answered.create_step(step("Same idea.", type="assistant_message", step_id="m4", second=5, run_id="run-2"))
+    await answered.upsert_feedback(vote(0, run_id="run-1"))
+    await answered.upsert_feedback(vote(1, run_id="run-2"))
+
+    steps = (await answered.get_thread("chat-1"))["steps"]
+    shown = {s["id"]: s["feedback"]["value"] for s in steps if s["type"] == "run"}
+    assert shown == {"run-1": 0, "run-2": 1}
+
+
+async def test_chats_from_before_the_thumbs_can_still_be_reopened(answered, mongo):
+    """Messages saved by the older version have no "run_id" at all."""
+    mongo.data.update_many({}, {"$unset": {"messages.0.run_id": "", "messages.1.run_id": "", "messages.2.run_id": ""}})
+    steps = (await answered.get_thread("chat-1"))["steps"]
+    assert [(s["id"], s["output"], s["parentId"]) for s in steps] == [
+        ("m0", "Greetings!", None), ("m1", "How do I grapple?", None), ("m2", "Make a check.", None),
+    ]
 
 
 async def test_missing_chat_does_not_crash(layer):

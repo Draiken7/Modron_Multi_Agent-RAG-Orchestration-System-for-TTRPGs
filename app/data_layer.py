@@ -7,7 +7,7 @@ from chainlit.data.utils import queue_until_user_message
 from chainlit.types import PageInfo, PaginatedResponse
 from chainlit.user import PersistedUser
 
-from chat_store import client, save_message, load_messages, delete_messages
+from chat_store import client, save_message, load_messages, delete_messages, save_feedback, remove_feedback
 from crud import get_user_by_email, record_chat, get_user_chats, get_chat, rename_chat, get_user_details, delete_chat
 from controllers import can_use_chat
 
@@ -67,7 +67,7 @@ class ModronDataLayer(BaseDataLayer):
             if role == "user" and not record_chat(chat_id, user_id, text, self.session):
                 logger.error(f"[SYSTEM-app-data] Chat {chat_id} not recorded in SQL, so its message was not saved.")
                 return
-            await save_message(chat_id, user_id, step_dict["id"], role, text, timestamp)
+            await save_message(chat_id, user_id, step_dict["id"], role, text, timestamp, step_dict.get("parentId"))
         except Exception as e:
             logger.exception("[SYSTEM-app-data] Unexpected error while saving a message.")
             return
@@ -112,16 +112,22 @@ class ModronDataLayer(BaseDataLayer):
             owner_email = await self.get_thread_author(thread_id)
             steps = []
             for message in await load_messages(chat.id, chat.user_id):
+                run_id = message.get("run_id")
+                if run_id and message["role"] == "assistant" and steps: # "steps" is empty for the greeting
+                    steps.append(self._make_run(run_id=run_id, thread_id=thread_id, message=message))
+                else:
+                    run_id = None
                 steps.append({
                     "id": message["id"],
                     "threadId": thread_id,
-                    "parentId": None,
+                    "parentId": run_id,
                     "name": "Modron" if message["role"] == "assistant" else owner_email.split("@")[0],
                     "type": STEP_TYPES[message["role"]],
                     "output": message["text"],
                     "createdAt": message["timestamp"].replace(tzinfo=timezone.utc).isoformat(),
                     "metadata": {},
                 })
+
             return {
                 "id": chat.id,
                 "name": chat.name,
@@ -164,7 +170,38 @@ class ModronDataLayer(BaseDataLayer):
             logger.info(f"[SYSTEM-app-data] Deleted messages for chat {thread_id}.")
             delete_chat(thread_id, self.session)
 
-        
+    # --- Thumbs up and down -----------------------------------------------
+    # An answer has at most one vote, so the vote uses its run's id as its own id.
+    async def upsert_feedback(self, feedback):
+        """Save or change a thumbs up or down."""
+        if not await save_feedback(feedback.forId, feedback.value, feedback.comment or ""):
+            raise RuntimeError("Your feedback could not be saved.")  # Chainlit tells the user
+        return feedback.forId
+
+
+    async def delete_feedback(self, feedback_id):
+        """Remove a thumbs up or down."""
+        return await remove_feedback(feedback_id)
+
+    
+    @staticmethod
+    def _make_run(run_id, thread_id, message):
+        """
+        Rebuild the "run" that produced an answer. Chainlit only shows the thumbs on answers inside a run.
+        """
+        feedback = message.get("feedback")
+        return {
+            "id": run_id,
+            "threadId": thread_id,
+            "parentId": None,
+            "name": "on_message",
+            "type": "run",
+            "output": "",
+            "createdAt": message["timestamp"].replace(tzinfo=timezone.utc).isoformat(),
+            "metadata": {},
+            "feedback": {"id": run_id, "forId": run_id, **feedback} if feedback else None,
+        }
+     
     # --- To be written next -----------------------------------------------
 
     # --- Not used by Modron, but Chainlit requires them -------------------
@@ -179,12 +216,6 @@ class ModronDataLayer(BaseDataLayer):
 
     async def delete_element(self, element_id, thread_id=None):
         pass
-
-    async def upsert_feedback(self, feedback):
-        return ""
-
-    async def delete_feedback(self, feedback_id):
-        return True
 
     async def get_favorite_steps(self, user_id):
         return []
