@@ -16,6 +16,11 @@ class FakeAI:
     Plays every AI worker. You choose the game the router picks, and whether each critic is happy.
     """
     def __init__(self, game="dungeons_and_dragons", router_ok=True, answer_ok=True):
+        self.keys = []  # The API key that came with each AI call
+
+        def remember_key(config):
+            self.keys.append(config.get("configurable", {}).get("fast_api_key"))
+
         def fixed_form(form):
             replies = {
                 schema.QueryIntent: SimpleNamespace(system=[schema.SystemChoices[game]], clean_query="grapple"),
@@ -25,9 +30,14 @@ class FakeAI:
                 schema.KeyExpansionOutput: SimpleNamespace(keywords=["restrained"]),
                 schema.HyDEOutput: SimpleNamespace(keywords=["speed"], system=[game]),
             }
-            return RunnableLambda(lambda prompt: replies[form])
 
-        def text(prompt):
+            def reply(prompt, config):
+                remember_key(config)
+                return replies[form]
+            return RunnableLambda(reply)
+
+        def text(prompt, config):
+            remember_key(config)
             words = prompt.to_string()
             if "memory manager" in words:
                 return AIMessage("SUMMARY")
@@ -108,6 +118,18 @@ def test_questions_do_not_leak_into_each_other():
     graph.invoke({"user_query": "First user"})
     second = graph.invoke({"user_query": "Second user"})
     assert second["recent_history"] == ["User: Second user", "AI: ANSWER"]
+
+
+@pytest.mark.parametrize("ai, ai_calls", [
+    (FakeAI(answer_ok=False), 14),    # Uses every AI worker except the summarizer
+    (FakeAI(game="multiple"), 4),     # Uses the summarizer
+])
+async def test_every_ai_call_gets_the_config_of_its_question(ai, ai_calls):
+    """A user's own API key and the health recorder travel in the config. The app runs the graph with await."""
+    history = [f"line {number}" for number in range(10)]
+    question = {"user_query": "How do I grapple?", "recent_history": history}
+    await build_graph(ai, FakeSearch()).ainvoke(question, {"configurable": {"fast_api_key": "user-key"}})
+    assert ai.keys == ["user-key"] * ai_calls
 
 
 def test_broken_model_setup_stops_the_app():

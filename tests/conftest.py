@@ -160,7 +160,7 @@ class FakeChain:
         self.replies = list(replies)
         self.asked = []
 
-    def invoke(self, inputs):
+    def invoke(self, inputs, config=None):
         self.asked.append(inputs)
         reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
         if isinstance(reply, Exception):

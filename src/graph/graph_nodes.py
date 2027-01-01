@@ -1,4 +1,5 @@
 from langchain_core.runnables.base import RunnableSequence
+from langchain_core.runnables import RunnableConfig
 
 from src.graph.graph_state import GameMasterState
 from src.graph.graph_database import DatabaseOP, RetrievalStrategy
@@ -16,7 +17,7 @@ class RouterNode:
         self.chain = chain
         self.active_systems = active_systems
     
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info(f"\n  └─► [NODE: ROUTER] Routing query (Attempt {state.phase_1_retries + 1})...")
         
         formatted_active_systems = ", ".join(self.active_systems)
@@ -38,7 +39,7 @@ class RouterNode:
         try:
             # Invoke our pre-built LLM chain
             # (Assuming router_chain is configured to output our Stage 1 JSON schema)
-            intent: self.chain.output_schema = self.chain.invoke(prompt_inputs)
+            intent: self.chain.output_schema = self.chain.invoke(prompt_inputs, config)
             
             sys = [system.name for system in intent.system] if intent.system else ['multiple']
             
@@ -69,7 +70,7 @@ class RouterCriticNode:
         self.chain = chain
         self.active_systems = active_systems
     
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info(f"\n  └─► [NODE: PHASE 1 CRITIC] Auditing proposed intent...")
 
         # Format list into a clean, readable string for the prompt
@@ -93,7 +94,7 @@ class RouterCriticNode:
 
         try:
             # 2. Invoke the Grader Chain
-            grade = self.chain.invoke(prompt_inputs)
+            grade = self.chain.invoke(prompt_inputs, config)
 
             if grade.passed:
                 logger.info("      ↳ [CRITIC PASS] Proposed intent approved.")
@@ -193,7 +194,7 @@ class SummarizerNode:
         self.chain = chain
         self.active_systems = active_systems
         
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info("\n  └─► [NODE: SUMMARIZER] Executing general summarization...")
 
         # Format list into a clean, readable string for the prompt
@@ -211,7 +212,7 @@ class SummarizerNode:
         
         try:
             # invoke the summarizer chain
-            summarizer = self.chain.invoke(prompt_inputs)
+            summarizer = self.chain.invoke(prompt_inputs, config)
             
             return {
                 "draft_response": summarizer
@@ -232,7 +233,7 @@ class MemoryNode:
         self.chain = chain
         self.window = window
         
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info("\n  └─► [NODE: Memory] Executing Memory management for current conversation...")
         
         # Create a copy of the history to avoid mutating LangGraph state directly
@@ -256,7 +257,7 @@ class MemoryNode:
             }
             
             try:
-                mem = self.chain.invoke(prompt_inputs)
+                mem = self.chain.invoke(prompt_inputs, config)
                 return {
                     "recent_history": history,
                     "chat_summary": mem
@@ -281,7 +282,7 @@ class GameMasterNode:
     def __init__(self, chain: RunnableSequence):
         self.chain = chain
         
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info("\n  └─► [NODE: GameMaster] Generating Response based on Retrieved context...")
         
         formatted_history = get_formatted_list(state.recent_history)
@@ -295,7 +296,7 @@ class GameMasterNode:
         
         
         try:
-            response = self.chain.invoke(prompt_inputs)
+            response = self.chain.invoke(prompt_inputs, config)
             
             return {
                 "draft_response": response,
@@ -316,7 +317,7 @@ class GMCriticNode:
     def __init__(self, chain: RunnableSequence):
         self.chain = chain
     
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info(f"\n  └─► [NODE: GM CRITIC] Auditing proposed response for hallucinations...")
         
         
@@ -326,7 +327,7 @@ class GMCriticNode:
         }
         
         try:
-            grade = self.chain.invoke(prompt_inputs)
+            grade = self.chain.invoke(prompt_inputs, config)
             
             if grade.passed:
                 logger.info("      ↳ [GMCRITIC PASS] Proposed intent approved.")
@@ -371,7 +372,7 @@ class SystemCANode:
         self.chain = chain
         self.active_systems = active_systems
         
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info("\n       └─► [NODE: SYSTEMCA] Checking and Augmenting Game Systems for better Retrieval...")
         
         guessed_systems = set(state.guessed_systems)
@@ -391,7 +392,7 @@ class SystemCANode:
         try:
             
             # call the chain with the prompt and returns the pydantic object
-            system = self.chain.invoke(prompt_inputs)
+            system = self.chain.invoke(prompt_inputs, config)
             
             extracted_systems = [
                 s.value if hasattr(s, 'value') else str(s) 
@@ -423,7 +424,7 @@ class KeyExpansionNode:
     def __init__(self, chain: RunnableSequence):
         self.chain = chain
         
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info("\n       └─► [NODE: KEYEXPANSION] Generating a set of new keywords...")
         
         formatted_guessed_systems = get_formatted_list(state.guessed_systems)
@@ -441,7 +442,7 @@ class KeyExpansionNode:
         
         try:
             # Invoke the keyword expansion chain
-            keywords = self.chain.invoke(prompt_inputs) 
+            keywords = self.chain.invoke(prompt_inputs, config) 
             
             # Check if the keywords are present in the clean query
             final_keywords: list[str] = []
@@ -468,7 +469,7 @@ class HyDENode:
         self.chain = chain
         self.active_systems = active_systems
         
-    def __call__(self, state: GameMasterState) -> dict:
+    def __call__(self, state: GameMasterState, config: RunnableConfig = None) -> dict:
         logger.info("\n       └─► [NODE: HYDE] Generating a Keyword Dense Hallucination for a random Game System...")   
         
         formatted_history = get_formatted_list(state.recent_history)
@@ -484,7 +485,7 @@ class HyDENode:
         
         try:
             # Invoke the HyDE chain
-            hallucinations = self.chain.invoke(prompt_inputs)
+            hallucinations = self.chain.invoke(prompt_inputs, config)
             
             # Check if the keywords are new and add them to clean query
             keys = set(hallucinations.keywords)
