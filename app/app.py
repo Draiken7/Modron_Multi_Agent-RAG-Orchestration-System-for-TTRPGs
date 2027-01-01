@@ -1,15 +1,12 @@
 import logging
 import chainlit as cl
 
-from time import perf_counter as time
-
-
 from settings import settings
 from config import setupConfigurator
 from controllers import login_signup, can_use_chat
 from data_layer import ModronDataLayer
 from engine import ask
-from chat_store import load_memory, save_memory
+from chat_store import load_memory, save_memory, save_health
 from sources import add_sources
 
 # Logger setup ----------------------------------------------------------------------------------------------------------------------------------------
@@ -135,13 +132,11 @@ async def main(message: cl.Message):
         status.content = text
         await status.update()
 
-    
-    start = time()
     try:
-        result = await ask(message.content, memory, show_status)
+        result, health = await ask(message.content, memory, show_status)
     finally:
         await status.remove()
-    logger.info(f"[SYSTEM-app-engine] Answer took {time() - start:.1f} seconds.")
+    logger.info(f"[SYSTEM-app-health] {health}")
     
     if result is None:
         answer = "A gear has slipped in the great machine, and I could not finish your answer. Please ask me again in a moment."
@@ -149,10 +144,15 @@ async def main(message: cl.Message):
         answer = add_sources(result["draft_response"], result["retrieved_docs"])
         await save_memory(chat_id=chat_id, id=user_id, recent_history=result["recent_history"], chat_summary=result["chat_summary"])
     
-    await cl.Message(
-        content=answer,
-        author="Modron",
-    ).send()
+    # await cl.Message(
+    #     content=answer,
+    #     author="Modron",
+    # ).send()
+    
+    reply = cl.Message(content=answer, author="Modron")
+    await reply.send()
+    if health:
+        await save_health(reply.parent_id, health)
 
     # Update the Chainlit message with the actual API response
     # msg.content = interaction.output_text

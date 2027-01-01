@@ -1,7 +1,9 @@
 import sys
 import logging
+from time import perf_counter as time
 
 from settings import APP_FOLDER
+
 
 sys.path.append(str(APP_FOLDER.parent))
 
@@ -9,6 +11,7 @@ sys.path.append(str(APP_FOLDER.parent))
 from src.graph.graph_builder import build_graph
 from src.graph.graph_database import DatabaseOP
 from src.graph.graph_models import ModelManager
+from health import HealthRecorder, build_health
 
 
 logger = logging.getLogger(__name__)
@@ -30,21 +33,33 @@ STATUS_TEXTS = {
     "keyexpansion": "Lighting another torch and searching deeper...",
     "hyde": "Consulting the oracle...",
 }
+   
 
-
-async def ask(question: str, memory:dict, show_status):
+async def ask(question: str, memory: dict, show_status):
     """
-    Send a question through to Modron and awaits response. Returns full result, or None if it fails.
+    Send a question through Modron. Returns the full result (None if it fails) and the question's health.
     """
+    recorder = HealthRecorder()
+    started, worker_seconds = {}, {}
+    start = time()
     try:
         result = None
-        async for kind, data in graph.astream({"user_query": question, **memory}, stream_mode=["tasks", "values"]):
+        async for kind, data in graph.astream(
+            {"user_query": question, **memory},
+            {"callbacks": [recorder]},
+            stream_mode=["tasks", "values"],
+        ):
             if kind == "values":
                 result = data
-            elif "input" in data and data["name"] in STATUS_TEXTS:
-                await show_status(STATUS_TEXTS[data["name"]])   
-        return result
+            elif "input" in data:  # A worker starts
+                started[data["id"]] = time()
+                if data["name"] in STATUS_TEXTS:
+                    await show_status(STATUS_TEXTS[data["name"]])
+            else:  # A worker finished
+                name = data["name"]
+                worker_seconds[name] = worker_seconds.get(name, 0) + time() - started[data["id"]]
     except Exception as e:
         logger.exception(f"[SYSTEM-app-engine] Modron could not answer the question! {e}")
-        return None
-    
+        result = None
+
+    return result, build_health(result, time() - start, worker_seconds, recorder) 

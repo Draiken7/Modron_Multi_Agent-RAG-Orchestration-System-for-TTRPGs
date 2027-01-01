@@ -113,11 +113,14 @@ def user_id(session):
 
 class FakeMongoCollection:
     """mongomock behaves like MongoDB in memory. This adds the 'await' that our code uses."""
-    def __init__(self):
-        self.data = mongomock.MongoClient()["modron"]["chats"]
+    def __init__(self, name="chats"):
+        self.data = mongomock.MongoClient()["modron"][name]
 
     async def find_one(self, *args, **kwargs):
         return self.data.find_one(*args, **kwargs)
+
+    async def insert_one(self, *args, **kwargs):
+        return self.data.insert_one(*args, **kwargs)
 
     async def update_one(self, *args, **kwargs):
         return self.data.update_one(*args, **kwargs)
@@ -145,10 +148,21 @@ def mongo(monkeypatch):
 
 
 @pytest.fixture
+def health_charts(monkeypatch):
+    """Give chat_store an empty place for health charts."""
+    import chat_store
+
+    collection = FakeMongoCollection("question_health")
+    monkeypatch.setattr(chat_store, "question_health", collection)
+    return collection.data
+
+
+@pytest.fixture
 def broken_mongo(monkeypatch):
     import chat_store
 
     monkeypatch.setattr(chat_store, "chats", BrokenMongoCollection())
+    monkeypatch.setattr(chat_store, "question_health", BrokenMongoCollection())
 
 
 class FakeChain:

@@ -54,6 +54,7 @@ async def test_nothing_crashes_when_mongodb_is_down(broken_mongo):
     assert await chat_store.save_memory("chat-1", 1, [], "") is False
     assert await chat_store.save_feedback("m1", 1, "") is False
     assert await chat_store.remove_feedback("m1") is False
+    assert await chat_store.save_health("run-1", {"seconds": 9.4}) is False
 
 
 # --- Thumbs up and down -----------------------------------------------------------------
@@ -116,3 +117,11 @@ async def test_memory_and_votes_do_not_disturb_each_other(mongo):
     await chat_store.save_memory("chat-1", 1, ["User: hi"], "They play D&D")
     assert (await votes())["run-1"] == {"value": 1, "comment": ""}
     assert (await chat_store.load_memory("chat-1", 1))["recent_history"] == ["User: hi"]
+
+
+# --- Question health --------------------------------------------------------------------
+async def test_health_is_saved_under_the_id_of_its_question(health_charts):
+    assert await chat_store.save_health("run-1", {"seconds": 9.4, "outcome": "answered"}) is True
+    assert list(health_charts.find()) == [
+        {"_id": "run-1", "app_env": "local", "seconds": 9.4, "outcome": "answered"},
+    ]

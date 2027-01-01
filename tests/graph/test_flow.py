@@ -6,6 +6,7 @@ from langchain_core.messages import AIMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableLambda
 
+import engine
 from src import schema
 from src.graph.graph_builder import build_graph
 from src.graph.graph_registry import PromptRegistry
@@ -149,3 +150,19 @@ def test_prompts_ask_for_the_right_blanks(name, needs):
     """A stray { } in a prompt would crash every question."""
     prompt: ChatPromptTemplate = getattr(PromptRegistry(), name)
     assert set(prompt.input_variables) == needs
+
+
+@pytest.mark.parametrize("ai, outcome, attempts", [
+    (FakeAI(), "answered", 1),
+    (FakeAI(answer_ok=False), "gave_up", 4),
+    (FakeAI(game="multiple"), "game_unclear", 0),
+])
+async def test_health_of_every_kind_of_question(ai, outcome, attempts, monkeypatch):
+    """The real graph and the app's ask() together."""
+    async def show_status(text):
+        pass
+    monkeypatch.setattr(engine, "graph", build_graph(ai, FakeSearch()))
+    result, health = await engine.ask("How do I grapple?", {"recent_history": [], "chat_summary": ""}, show_status)
+    assert result["draft_response"]
+    assert (health["outcome"], health["answer_attempts"]) == (outcome, attempts)
+    assert "memory" in health["worker_seconds"]

@@ -12,6 +12,7 @@ from settings import settings
 class FakeMessage:
     """Records what would appear on the user's screen."""
     screen = []
+    parent_id = "run-1"  # Chainlit's id for the whole question
 
     def __init__(self, content, author=None, type="assistant_message"):
         self.content, self.author, self.type = content, author, type
@@ -27,7 +28,7 @@ class FakeMessage:
 
 
 @pytest.fixture
-def screen(session, user_id, mongo, monkeypatch):
+def screen(session, user_id, mongo, health_charts, monkeypatch):
     """Log the test user in and open chat-1. Returns the messages on the screen."""
     FakeMessage.screen = []
     user = SimpleNamespace(identifier="borin@example.com", metadata={"id": str(user_id)})
@@ -41,7 +42,7 @@ def screen(session, user_id, mongo, monkeypatch):
 @pytest.fixture
 def modron(monkeypatch):
     """Choose what Modron answers, and see the memory it was given."""
-    def reply_with(result):
+    def reply_with(result, health={"outcome": "answered"}):
         given = []
 
         async def ask(question, memory, show_status):
@@ -49,7 +50,7 @@ def modron(monkeypatch):
             await show_status("Working...")
             if isinstance(result, Exception):
                 raise result
-            return result
+            return result, health
         monkeypatch.setattr(modron_app, "ask", ask)
         return given
     return reply_with
@@ -67,6 +68,26 @@ async def test_answer_is_shown_and_the_status_disappears(screen, modron):
     modron(ANSWER)
     await modron_app.main(FakeMessage("How does falling work?"))
     assert [message.content for message in screen] == ["1d6 per 10 feet"]
+
+
+async def test_health_is_saved_with_the_same_id_as_the_thumbs(screen, modron, health_charts):
+    modron(ANSWER)
+    await modron_app.main(FakeMessage("How does falling work?"))
+    assert list(health_charts.find()) == [{"_id": "run-1", "app_env": "local", "outcome": "answered"}]
+
+
+async def test_a_question_that_crashed_is_recorded_too(screen, modron, health_charts):
+    modron(None, health={"outcome": "crashed"})
+    await modron_app.main(FakeMessage("Hello"))
+    assert health_charts.find_one()["outcome"] == "crashed"
+
+
+async def test_user_gets_the_answer_even_if_health_cannot_be_saved(screen, modron, broken_mongo):
+    modron(ANSWER)
+    await modron_app.main(FakeMessage("First"))
+    modron(ANSWER, health=None)
+    await modron_app.main(FakeMessage("Second"))
+    assert [message.content for message in screen] == ["1d6 per 10 feet"] * 2
 
 
 async def test_memory_is_saved_and_used_for_the_next_question(screen, modron, user_id, mongo):

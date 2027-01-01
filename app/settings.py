@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     database_uri: str = f"sqlite:///{(APP_FOLDER / 'db.sqlite3').as_posix()}"
     log_file: Path = APP_FOLDER / "logs" / "app.log"
     max_chats: int = 5
+    app_env: str = "local"  # The Dockerfile changes this to "live"
     
     # Words that are in almost every rule, so sharing them proves nothing
     common_words: set[str] = set(

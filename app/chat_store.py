@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 
 client = AsyncMongoClient(settings.mongodb_uri.get_secret_value())
 chats = client["modron"]["chats"]
+question_health = client["modron"]["question_health"]
 
 
 async def save_message(chat_id: str, user_id: int, message_id: str, role: str, text: str, timestamp: datetime, run_id: str = None) -> bool:
@@ -129,3 +130,16 @@ async def remove_feedback(run_id: str) -> bool:
     Remove a thumbs up or down.
     """
     return await update_feedback(run_id, {"$unset": {"messages.$.feedback": ""}})
+
+
+async def save_health(run_id: str, health: dict) -> bool:
+    """
+    Save the health chart of one question, under the same id as its thumbs up or down.
+    """
+    try:
+        await question_health.insert_one({"_id": run_id, "app_env": settings.app_env, **health})
+        logger.info(f"[SYSTEM-app-mongo] Saved the health of run {run_id}.")
+        return True
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error saving the health of run {run_id}: {e}")
+        return False
