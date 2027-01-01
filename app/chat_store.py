@@ -143,3 +143,31 @@ async def save_health(run_id: str, health: dict) -> bool:
     except Exception as e:
         logger.error(f"[SYSTEM-app-mongo] Error saving the health of run {run_id}: {e}")
         return False
+
+
+async def load_health(app_env: str) -> list[dict]:
+    """
+    Load the health charts of "live" or "local" questions, oldest first.
+    """
+    try:
+        return await question_health.find({"app_env": app_env}).sort("asked_at", 1).to_list()
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error loading the {app_env} health charts: {e}")
+        return []
+
+
+async def load_votes() -> dict:
+    """
+    Load every thumbs up (1) and down (0), as {run id: vote}. The text of the messages is never fetched.
+    """
+    try:
+        voted = chats.find({"messages.feedback": {"$exists": True}}, {"messages.run_id": 1, "messages.feedback": 1})
+        votes = {}
+        for chat in await voted.to_list():
+            for message in chat["messages"]:
+                if message.get("feedback"):
+                    votes[message["run_id"]] = message["feedback"]["value"]
+        return votes
+    except Exception as e:
+        logger.error(f"[SYSTEM-app-mongo] Error loading the votes: {e}")
+        return {}

@@ -55,6 +55,8 @@ async def test_nothing_crashes_when_mongodb_is_down(broken_mongo):
     assert await chat_store.save_feedback("m1", 1, "") is False
     assert await chat_store.remove_feedback("m1") is False
     assert await chat_store.save_health("run-1", {"seconds": 9.4}) is False
+    assert await chat_store.load_health("live") == []
+    assert await chat_store.load_votes() == {}
 
 
 # --- Thumbs up and down -----------------------------------------------------------------
@@ -125,3 +127,18 @@ async def test_health_is_saved_under_the_id_of_its_question(health_charts):
     assert list(health_charts.find()) == [
         {"_id": "run-1", "app_env": "local", "seconds": 9.4, "outcome": "answered"},
     ]
+
+
+async def test_live_and_local_charts_are_kept_apart(health_charts):
+    for run_id, app_env, asked_at in [("new", "live", 2), ("old", "live", 1), ("mine", "local", 3)]:
+        health_charts.insert_one({"_id": run_id, "app_env": app_env, "asked_at": asked_at})
+    assert [chart["_id"] for chart in await chat_store.load_health("live")] == ["old", "new"]
+
+
+async def test_votes_are_collected_from_every_chat(mongo):
+    await save("m1", "A question")
+    await save_answers("run-1", "run-2")
+    await save_answers("run-3", chat_id="chat-2")
+    await chat_store.save_feedback("run-2", 0, "Wrong")
+    await chat_store.save_feedback("run-3", 1, "")
+    assert await chat_store.load_votes() == {"run-2": 0, "run-3": 1}

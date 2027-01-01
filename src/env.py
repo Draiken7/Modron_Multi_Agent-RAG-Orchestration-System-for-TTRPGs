@@ -162,7 +162,10 @@ class GraphAgentPrompts:
         "1. Base your answer entirely on the 'Retrieved Context' below. Do not use outside knowledge.\n"
         "2. If the context does not contain the answer, politely state that you do not have that specific rule in your current database.\n"
         "3. Format your answer clearly using Markdown (bullet points, bold text for mechanics) for readability.\n"
-        "4. Keep the tone helpful, concise, and focused on resolving the mechanical question.\n\n"
+        # "4. Keep the tone helpful, concise, and focused on resolving the mechanical question.\n\n"
+        "4. Keep the tone helpful, concise, and focused on resolving the mechanical question.\n"
+        "5. You are in the middle of a conversation, so start directly with the answer. Greet the user only if their current message greets you, and then in a few words. Never copy greetings, or openings such as 'Based on the rules', from your earlier replies.\n"
+        "6. If the message is only a greeting, thanks or small talk, ignore the rules above and the context. Reply warmly in 1 sentence and do not describe any mechanics.\n\n"
         "RETRIEVED CONTEXT:\n"
         "{retrieved_context}"
     )

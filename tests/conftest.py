@@ -111,6 +111,18 @@ def user_id(session):
     return int(register_user("borin@example.com", "hammer-and-anvil", session))
 
 
+class FakeCursor:
+    """The documents that a search found."""
+    def __init__(self, found):
+        self.found = found
+
+    def sort(self, field, direction):
+        return FakeCursor(self.found.sort(field, direction))
+
+    async def to_list(self):
+        return list(self.found)
+
+
 class FakeMongoCollection:
     """mongomock behaves like MongoDB in memory. This adds the 'await' that our code uses."""
     def __init__(self, name="chats"):
@@ -118,6 +130,9 @@ class FakeMongoCollection:
 
     async def find_one(self, *args, **kwargs):
         return self.data.find_one(*args, **kwargs)
+
+    def find(self, *args, **kwargs):
+        return FakeCursor(self.data.find(*args, **kwargs))
 
     async def insert_one(self, *args, **kwargs):
         return self.data.insert_one(*args, **kwargs)
@@ -131,6 +146,9 @@ class FakeMongoCollection:
 
 class BrokenMongoCollection:
     """A MongoDB that is always down."""
+    def find(self, *args, **kwargs):
+        raise ConnectionError("MongoDB is down")
+
     def __getattr__(self, name):
         async def fail(*args, **kwargs):
             raise ConnectionError("MongoDB is down")
